@@ -1,2 +1,36 @@
-// Styles communs du DS (reset léger, focus…), à placer dans @layer dsl.
-// Les tokens ne vivent PAS ici : ils sont en TS (preset Lumen) et générés en --dsl-* par le moteur.
+// Styles communs du DS : reset léger, typo et couleurs de la page, focus visible.
+//
+// - Les tokens ne vivent PAS ici : ils sont en TS (preset Lumen) et générés en --dsl-* par DslTheme.
+//   Ce fichier ne fait que les CONSOMMER, via var(--dsl-…) : aucune couleur en dur, sinon le dark mode
+//   et updatePreset() ne les toucheraient pas.
+// - Tout est dans @layer dsl : un style de l'app écrit HORS layer gagne toujours, quelle que soit sa
+//   spécificité ou l'ordre des fichiers. L'app peut donc surcharger le DS sans `!important`.
+
+@layer dsl {
+  // --- Reset minimal -----------------------------------------------------------
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  // --- La page : fond et texte suivent le thème (et donc le dark mode) ---------
+  body {
+    margin: 0;
+    background: var(--dsl-content-background);
+    color: var(--dsl-text-color);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition:
+      background-color var(--dsl-transition-duration),
+      color var(--dsl-transition-duration);
+  }
+
+  // --- Focus visible au clavier (accessibilité) : l'anneau vient des tokens focusRing ---
+  :focus-visible {
+    outline: var(--dsl-focus-ring-width) var(--dsl-focus-ring-style) var(--dsl-focus-ring-color);
+    outline-offset: var(--dsl-focus-ring-offset);
+  }
+}

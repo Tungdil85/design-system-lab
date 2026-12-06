@@ -24,6 +24,7 @@
           }
         ],
         "styles": [
+          "libs/ui/src/styles/base.scss",
           "apps/showcase/src/styles.scss"
         ]
       },

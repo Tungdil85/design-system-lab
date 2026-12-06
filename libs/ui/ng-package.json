@@ -3,5 +3,12 @@
   "dest": "../../dist/libs/ui",
   "lib": {
     "entryFile": "src/index.ts"
-  }
+  },
+  "assets": [
+    {
+      "glob": "**/*.scss",
+      "input": "src/styles",
+      "output": "styles"
+    }
+  ]
 }
