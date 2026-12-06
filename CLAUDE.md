@@ -9,6 +9,16 @@ Ce repo est un **projet d'apprentissage**. Le programme est dans `PROGRAMME.md`.
 - Pas de commandes `nx g` / `npm i` lancées à sa place : donner la commande, il l'exécute.
 - Autorisé sans demander : lire le code, lancer `lint` / `test` / `build` pour diagnostiquer, expliquer.
 
+## Modèle du design system
+
+Le DS re-code l'architecture d'**Optimus UI** (fork MIT de PrimeNG v21, https://optimus.openng.org) :
+tokens primitive → semantic → component, preset TS (`Lumen`) transformé en CSS variables `--dsl-*` par un moteur maison,
+`provideDsl()`, `definePreset` / `updatePreset` / `updatePrimaryPalette` / `$dt`, dark mode via `colorScheme`,
+API des composants calquée sur Optimus (préfixe `ui` au lieu de `p`). On reproduit les décisions de design, pas le code.
+**Périmètre limité à 8 composants** (button, message, uiInputText, floatlabel ⭐, checkbox, radiobutton, select, stepper + toast) :
+ne pas proposer d'autres composants Optimus ; le wizard est construit uniquement avec ceux-là.
+Pour guider, s'appuyer sur la doc Optimus (theming/styled, page de chaque composant).
+
 ## Comment aider
 
 - **Indices gradués** : niveau 1 = piste/question, niveau 2 = API ou concept à utiliser (lien doc),
@@ -26,6 +36,8 @@ Ce repo est un **projet d'apprentissage**. Le programme est dans `PROGRAMME.md`.
 
 ## Suivi
 
-Étape en cours : **0 → 1** — Nx 24.1.1, Angular 22.2, `ui` + `showcase` + `showcase-e2e` générés, zoneless OK.
-Reste de l'étape 0 : tags, `depConstraints`, style par défaut `scss`, supprimer le composant d'exemple `ui`, 1er commit.
+Étape en cours : **1A** (types + preset `Lumen`) — pas encore commencée.
+Étape 0 terminée (tag `step-00`) : Nx 24.1.1, Angular 22.2, `ui` + `showcase` + `showcase-e2e`, zoneless, tags + `depConstraints`,
+scss par défaut, `libs/ui` vide (`index.ts` + `styles/base.scss`).
+Connu : `nx build ui` / `nx lint ui` échouent tant que `index.ts` n'exporte rien (attendu, se règle en 1A/1C).
 (Mettre à jour cette ligne au fil de l'avancement.)

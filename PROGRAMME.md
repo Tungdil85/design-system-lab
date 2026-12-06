@@ -29,7 +29,7 @@ Une route par étape : `/events/:eventId/register/:step` (`participant`, `ticket
 | 1. Participant | prénom, nom, email, téléphone, entreprise (optionnelle) | validateurs sync, **validateur async** « email déjà inscrit » |
 | 2. Billet & options | type de billet (radio : standard / VIP / étudiant), n° carte étudiante, ateliers (checkboxes, 3 max, capacité limitée), régime alimentaire (select), accompagnants (liste dynamique nom + email, 0 à 3) | champ **conditionnel** (requis si étudiant), validateur **de groupe** (max 3 ateliers), **tableau dynamique** (`FormArray` → `applyEach`) |
 | 3. Facturation | « même adresse que le participant » (checkbox), adresse, code postal, ville, pays, n° TVA (si entreprise renseignée) | champs **désactivés** conditionnellement, validation **inter-étapes** (dépend de l'étape 1) |
-| 4. Récapitulatif | récap lecture seule + **prix total calculé**, case CGU, bouton « Confirmer » | état dérivé, soumission async, erreur serveur, dialog de confirmation + toast |
+| 4. Récapitulatif | récap lecture seule + **prix total calculé**, case CGU, bouton « Confirmer » | état dérivé, soumission async, erreur serveur, toast de confirmation |
 
 Règles métier :
 - « Suivant » est bloqué tant que l'étape est invalide (et affiche les erreurs) ; « Précédent » conserve la saisie.
@@ -62,8 +62,10 @@ design-system-lab/
 └── libs/
     └── ui/                       # @dsl/ui — le design system (publishable)
         └── src/
-            ├── styles/           # tokens SCSS + CSS custom properties
-            └── lib/              # button/  input/  checkbox/  ...
+            ├── styles/           # base.scss (reset, typo) dans @layer dsl
+            └── lib/
+                ├── theme/        # types, moteur preset → CSS, provideDsl, DslTheme, presets/lumen.ts
+                └── button/  inputtext/  checkbox/  select/ ...
 ```
 
 Seul le design system est une lib : tout le code métier (modèles, API, store, pages) vit dans l'app.
@@ -126,110 +128,239 @@ Puis :
 
 ---
 
-# PHASE 1 — Design system « pré-Signal Forms »
+# PHASE 1 — Design system « pré-Signal Forms », inspiré d'Optimus UI
 
 > Composants 100 % signaux, mais intégration formulaire via `ControlValueAccessor` + Reactive Forms.
 > Pourquoi ? Pour maîtriser le contrat CVA (encore omniprésent en entreprise) et **ressentir**
 > ce que Signal Forms simplifie lors de la migration.
 
-## Étape 1 — Design tokens & thème
+## Modèle : Optimus UI (fork MIT de PrimeNG v21)
 
-**Objectif** : une source unique de vérité pour le style.
+On **re-code nous-mêmes** l'architecture d'[Optimus UI](https://optimus.openng.org/theming/styled) —
+on reproduit ses **décisions de design** (modèle de tokens, presets, API des composants), pas son code.
+Garde la doc ouverte à côté : pour chaque brique, regarde comment Optimus l'expose, puis implémente ta version.
 
-**Concepts** : tokens primitifs vs sémantiques, CSS custom properties, `@use`/`@forward` SCSS,
-styles exposés par une lib publiable (`ng-package.json` → `assets`).
+| Optimus UI | Chez nous (`@dsl/ui`) |
+|---|---|
+| `provideOptimus({ theme: { preset, options } })` | `provideDsl({ theme: { preset, options } })` |
+| preset `Aura` (+ Lara, Nora, Material) | preset **`Lumen`** (le nôtre) + un 2ᵉ preset en bonus |
+| `definePreset`, `usePreset`, `updatePreset`, `updatePrimaryPalette`, `updateSurfacePalette`, `$dt`, `palette` | mêmes noms, ré-implémentés |
+| préfixe CSS `--p-` | préfixe **`--dsl-`** |
+| 80+ composants | **8 composants** seulement (voir « Périmètre du DS ») |
+| `[dt]` (tokens scopés), `[pt]` (pass-through), `unstyled` | `[dt]` en étape 2 ; `pt` / `unstyled` en bonus |
+
+## Étape 1 — Le moteur de thème : tokens en 3 niveaux
+
+**Objectif** : une source unique de vérité pour le style, **écrite en TypeScript** et transformée en CSS variables
+par un petit moteur — exactement comme le « styled mode » d'Optimus.
+
+### Le modèle de tokens (à comprendre avant de coder)
+
+```
+primitive  →  semantic  →  component
+blue.500      primary.color  button.primary.background
+(valeur brute)  (intention)     (usage dans UN composant)
+```
+
+- **Primitifs** : palettes `50 … 950` (`emerald`, `blue`, `slate`, `zinc`, `red`, `orange`, `green`, `sky`…),
+  plus `borderRadius` (`none, xs, sm, md, lg, xl`). Aucune intention : `blue.500` n'est « que » du bleu.
+- **Sémantiques** : l'intention. `primary.50…950` + `primary.color`, `primary.contrastColor`, `primary.hoverColor`,
+  `primary.activeColor` ; `surface.0…950` ; `focusRing.{width, style, color, offset}` ;
+  `formField.{background, borderColor, hoverBorderColor, focusBorderColor, invalidBorderColor, color, placeholderColor, paddingX, paddingY, borderRadius}` ;
+  `highlight.{background, color}` ; `content.{background, borderColor, color}` ; `text.{color, mutedColor}` ;
+  `transitionDuration`. Les couleurs dépendantes du thème vont dans `colorScheme: { light: {...}, dark: {...} }`.
+- **Composants** : `components.button.primary.background = '{primary.color}'`. À n'utiliser que pour un composant précis.
+- **Références** : une valeur `'{blue.500}'` pointe vers un autre token → devient `var(--dsl-blue-500)`.
+
+🤔 Pourquoi 3 niveaux plutôt que des composants qui lisent directement `blue.500` ?
+Indice : que faut-il modifier pour passer d'une marque bleue à une marque verte ? Et pour le dark mode ?
+
+### 1A — Les types et le preset `Lumen`
+
+**À faire** (dans `libs/ui/src/lib/theme/`)
+- `types.ts` : le type `Preset` (`primitive`, `semantic` avec `colorScheme.light/dark`, `components`) et `ThemeOptions`
+  (`prefix`, `darkModeSelector: 'system' | string | false`, `cssLayer: false | { name, order }`).
+- `presets/lumen.ts` : ton preset complet. Choisis ta couleur de marque et ta surface ; pioche les palettes 50→950
+  dans une palette existante (Tailwind, Radix…) plutôt que de les inventer.
+
+### 1B — Le moteur : preset → CSS (fonctions pures, en TDD)
+
+C'est le cœur de l'étape, et le terrain parfait pour le **TDD avec Vitest** : écris les tests d'abord.
+
+- `toCssVarName('primary.hoverColor', 'dsl')` → `--dsl-primary-hover-color` (kebab-case, chemins aplatis).
+- `resolveValue('{blue.500}', 'dsl')` → `var(--dsl-blue-500)` ; une valeur brute reste telle quelle.
+- `flatten(tokens)` → liste `[path, value]` à partir de l'objet imbriqué (récursif ; attention aux clés réservées
+  `colorScheme`, `light`, `dark`).
+- `toCss(preset, options)` → la feuille de style complète :
+  - `:root { ...primitifs, ...sémantiques, ...composants, ...colorScheme.light }`
+  - bloc dark : `darkModeSelector: 'system'` → `@media (prefers-color-scheme: dark) { :root {...} }` ;
+    `'.dsl-dark'` → `:root.dsl-dark {...}` ; `false` → pas de bloc dark ;
+  - si `cssLayer` : tout est enveloppé dans `@layer <name> { ... }`.
+- `definePreset(base, overrides)` → fusion profonde (deep merge) **immuable** de deux presets.
+
+🤔 Pourquoi Optimus propose-t-il une option `cssLayer` ? Que se passe-t-il, sans layer, quand l'app veut surcharger
+un style du DS avec un sélecteur moins spécifique ?
+
+### 1C — `provideDsl()` et le service de thème
+
+**Concepts** : `makeEnvironmentProviders`, `provideAppInitializer` (ou `provideEnvironmentInitializer`),
+`InjectionToken` pour la config, `inject(DOCUMENT)`, `signal`, `computed`, `effect`.
 
 **À faire**
-- Tokens **primitifs** (palette `--dsl-blue-500`, échelle d'espacement 4px, tailles de police, rayons, ombres).
-- Tokens **sémantiques** qui pointent vers les primitifs (`--dsl-color-primary`, `--dsl-color-surface`,
-  `--dsl-color-text`, `--dsl-color-danger`, `--dsl-space-md`…).
-- Thème sombre : redéfinir les sémantiques sous `[data-theme="dark"]` (et `prefers-color-scheme`).
-- `libs/ui/src/styles/index.scss` importé dans `apps/showcase` via `project.json > styles`.
-- Un `ThemeService` dans la lib : `theme = signal<'light' | 'dark'>()`, un `effect()` qui pose
-  `data-theme` sur `<html>` et persiste en `localStorage` (bon cas d'usage légitime d'`effect`).
-- Page `/tokens` dans showcase : toutes les couleurs/espacements + toggle de thème.
+- `provideDsl({ theme: { preset: Lumen, options: { prefix: 'dsl', darkModeSelector: '.dsl-dark', cssLayer: { name: 'dsl', order: 'dsl, app' } } } })`.
+- Service `DslTheme` (`providedIn: 'root'`) :
+  - `preset` en **signal** ; un `computed` qui produit le CSS via `toCss` ;
+  - un **`effect()`** qui écrit ce CSS dans un `<style id="dsl-theme">` du `<head>` (sync avec le DOM : usage légitime) ;
+  - `usePreset(preset)`, `updatePreset(partial)`, `updatePrimaryPalette(palette)`, `updateSurfacePalette(palette)` ;
+  - `$dt('primary.color')` → `{ name, variable, value }` ;
+  - `isDark` en signal + `toggleDarkMode()` qui pose/retire la classe sur `<html>` et persiste en `localStorage`
+    (sans choix enregistré : suivre `prefers-color-scheme`).
+- `libs/ui/src/styles/base.scss` : reset minimal + typo de base, dans `@layer dsl`. Branché via `project.json > styles`
+  de l'app, et embarqué dans le package via `ng-package.json > assets`.
 
-**Critères** : aucun composant futur n'utilise de valeur en dur — seulement des tokens sémantiques.
+### 1D — La page `/theme` dans showcase
 
-## Étape 2 — Composants de base : `ui-button`, `ui-icon`, `ui-badge`, `ui-card`
+```bash
+npx nx g @nx/angular:component apps/showcase/src/app/pages/theme/theme --style=scss
+```
 
-**Concepts** : sélecteur attribut (`button[ui-button]`) vs élément, `input()` avec `transform`
-(`booleanAttribute`), `computed()` pour les classes, `host: { '[class]': ..., '[attr.aria-busy]': ... }`,
-`ViewEncapsulation`, `:host`, content projection (`ng-content` + `select`).
+Un mini « theme designer » (route lazy) :
+- grille des palettes primitives, des tokens sémantiques (light **et** dark) avec leur `$dt(...).variable` ;
+- sélecteur de couleur primaire (emerald, blue, violet…) → `updatePrimaryPalette()` en live ;
+- sélecteur de surface (slate, zinc, stone…) → `updateSurfacePalette()` ;
+- toggle dark mode.
+
+**Critères de validation**
+- Tests Vitest verts sur `toCssVarName`, `resolveValue`, `flatten`, `toCss`, `definePreset`.
+- Changer la couleur primaire dans `/theme` recolore tout **sans rechargement**, en light comme en dark.
+- Le dark mode survit au rechargement ; sans choix, l'app suit l'OS.
+- Dans les DevTools : un seul `<style id="dsl-theme">`, des variables `--dsl-*`, et `@layer dsl`.
+- Aucune valeur en dur dans les composants à venir : uniquement `var(--dsl-...)`.
+
+**Bonus** : `palette('#10b981')` qui génère les nuances 50→950 à partir d'une couleur (`color-mix()` en CSS
+ou interpolation HSL/OKLCH en TS) ; un 2ᵉ preset (`definePreset(Lumen, {...})`) et un `usePreset()` dans `/theme`.
+
+## Périmètre du DS : 8 composants, pas plus
+
+On ne refait **pas** toute la librairie Optimus : seulement ce qu'il faut pour construire le wizard d'inscription.
+Le formulaire sera fait **avec ce qu'on a codé**, rien d'autre.
+
+| Composant | Équivalent Optimus | Sert à… dans le wizard | Étape |
+|---|---|---|---|
+| `ui-button` | `p-button` | Suivant / Précédent / Ajouter un accompagnant / Confirmer | 2 |
+| `ui-message` | `p-message` | erreurs sous les champs, erreur serveur | 2 |
+| `uiInputText` (directive) | `pInputText` | nom, email, téléphone, adresse… | 3 |
+| `ui-floatlabel` ⭐ | `p-floatlabel` | **tous** les champs du formulaire | 3 |
+| `ui-checkbox` | `p-checkbox` | ateliers, « même adresse », CGU | 4 |
+| `ui-radiobutton` | `p-radiobutton` | type de billet | 4 |
+| `ui-select` | `p-select` | régime alimentaire, pays | 4 |
+| `ui-stepper` + `ui-toast` | `p-stepper`, `p-toast` | progression du wizard, confirmation finale | 5 |
+
+## Étape 2 — `ui-button` et `ui-message`
+
+**Concepts** : **tokens de composant** (chaque composant déclare les siens dans le preset et les consomme en
+`var(--dsl-button-…)`), `input()` avec `transform` (`booleanAttribute`), `computed()` pour les classes,
+`host: { '[class]': ..., '[style]': ... }`, `ViewEncapsulation`, `:host`, content projection.
+
+**À faire** — API calquée sur Optimus (garde leur page de chaque composant ouverte) :
+- `ui-button` : `label`, `icon`, `iconPos`, `severity` (`primary | secondary | success | danger`), `variant` (`outlined | text`),
+  `size` (`small | large`), `loading`, `disabled`, `type` (`button | submit`).
+- `ui-message` : `severity` (`info | success | warn | error`), `variant` (`outlined | simple`), `size`, contenu projeté.
+- **`[dt]`** sur `ui-button` : `<ui-button [dt]="{ primary: { background: '{amber.500}' } }">` surcharge les
+  tokens **pour cette instance seulement** (indice : CSS variables posées sur l'hôte via un `computed`).
+- Icônes : quelques SVG inline (flèches, plus, croix, check, spinner) — pas de lib d'icônes complète.
+- Page de démo `/components` dans showcase ; export dans `libs/ui/src/index.ts`.
+
+**Critères** : `import { Button } from '@dsl/ui'` fonctionne ; tests Vitest via `fixture.componentRef.setInput()` ;
+le `<button>` interne reste accessible (focus visible via `focusRing`) ; changer `primary` dans `/theme` recolore les boutons.
+
+**Piège** : `ui-button` enveloppe un `<button>` natif. Comment fais-tu passer `type="submit"`, `aria-label` ou
+`disabled` jusqu'à lui ? Optimus propose aussi une directive `pButton` sur un `<button>` natif : quel problème résout-elle ?
+
+## Étape 3 — ⭐ `uiInputText` + `ui-floatlabel` (et l'affichage des erreurs)
+
+**Concepts** : directive d'attribut sur un élément natif, `inject(NgControl, { optional: true, self: true })`
+pour lire l'état du contrôle, `toSignal()` sur `statusChanges` / `events`, CSS `:has()`, `:focus-within`,
+`:placeholder-shown`, ids et `aria-invalid` / `aria-describedby`.
 
 **À faire**
-- `button[ui-button], a[ui-button]` : `variant = input<'primary' | 'secondary' | 'ghost' | 'danger'>('primary')`,
-  `size` `sm | md | lg`, `loading` (spinner + `aria-busy`), slot d'icône.
-- `ui-icon` : icônes SVG via un `IconRegistry` (`providedIn: 'root'`).
-- `ui-badge` (variantes de couleur), `ui-card` (slots header / content / footer).
-- Page de démo dans showcase pour chaque composant ; export dans `libs/ui/src/index.ts`.
+- Directive `input[uiInputText]` : styles via tokens `formField.*`, inputs `size`, `fluid`, `invalid`.
+  Bonus : si un `NgControl` est présent, passer **automatiquement** en `invalid` quand le contrôle est `invalid && touched`.
+  Pas de `ControlValueAccessor` ici : pourquoi ? (indice : `DefaultValueAccessor` d'Angular gère déjà un `<input>` natif).
+- **`ui-floatlabel`** — le cœur de l'étape. Comme Optimus :
+  ```html
+  <ui-floatlabel variant="on">
+    <input uiInputText id="email" formControlName="email" />
+    <label for="email">Email</label>
+  </ui-floatlabel>
+  ```
+  - 3 variantes : `over` (label au-dessus une fois rempli), `in` (label dans le champ), `on` (label sur la bordure) ;
+  - le label flotte si le champ a le **focus** ou est **rempli** — en **CSS pur** autant que possible
+    (`:focus-within`, `:has(input:not(:placeholder-shown))`) ; transitions via `transitionDuration` ;
+  - couleurs : label en `formField.floatLabelColor`, `floatLabelFocusColor`, `floatLabelInvalidColor` (tokens à ajouter au preset).
+- **Notre ajout** : `ui-field-error` (`[control]` ou via `NgControl`), qui affiche le 1er message d'erreur dans un
+  `ui-message variant="simple" severity="error"` seulement si `touched || submitted`, avec un mapping
+  `erreur → message` fourni par un token `UI_ERROR_MESSAGES`.
 
-**Critères** : `import { Button } from '@dsl/ui'` fonctionne dans l'app ; tests Vitest qui changent les inputs
-via `fixture.componentRef.setInput()` ; le bouton reste un vrai `<button>`.
-
-**Piège** : pourquoi un sélecteur attribut sur `button` est-il meilleur qu'un `<ui-button>` qui wrappe un `<button>` ?
-
-## Étape 3 — Contrôles de formulaire avec `ControlValueAccessor`
-
-**Concepts** : `ControlValueAccessor` (`writeValue`, `registerOnChange`, `registerOnTouched`, `setDisabledState`),
-`NG_VALUE_ACCESSOR` + `forwardRef`. État interne en **signaux** : `writeValue` fait un `value.set(...)`,
-donc pas besoin de `markForCheck()` en zoneless. Différence entre `disabled` input et `setDisabledState`.
-
-**À faire** : `ui-input` (text/email/password/number), `ui-textarea`, `ui-checkbox`, `ui-radio-group` + `ui-radio`
-(le groupe partage son état aux enfants via un `InjectionToken` ou `inject(RadioGroup)`), `ui-select`
-(natif d'abord, custom avec CDK Listbox en bonus).
-
-**Critères** : chaque contrôle marche avec `formControlName`, `[formControl]` **et** `ngModel` ;
-`control.disable()` grise le composant ; `touched` passe à `true` au blur.
-
-**Piège** : peut-on utiliser `model()` pour la valeur d'un contrôle CVA ? Qu'est-ce qui se passerait si
-on liait à la fois `[(value)]` et `formControlName` ?
-
-## Étape 4 — `ui-form-field` : label, aide, erreurs
-
-**Concepts** : `contentChild()` pour récupérer le contrôle projeté, `inject(NgControl, { self: true, optional: true })`
-dans le contrôle (et pourquoi ça crée une dépendance circulaire avec `NG_VALUE_ACCESSOR` →
-`ngControl.valueAccessor = this`), les états du `FormControl` (`statusChanges`, `events`) convertis en signaux
-avec `toSignal()`, ids générés pour `aria-describedby` / `aria-invalid`.
-
-**À faire**
-- `ui-form-field` avec `<ui-label>`, `<ui-hint>`, `<ui-error>` projetés.
-- Erreurs affichées seulement si `touched || submitted`.
-- Mapping centralisé `erreur → message` (token d'injection `UI_ERROR_MESSAGES`).
-
-**Critères** : un lecteur d'écran annonce le label, l'aide et l'erreur. Étape 1 « Participant » du wizard
-(Reactive Forms, `FormGroup` typé, validateurs sync + validateur async « email déjà inscrit »).
+**Critères** : les 3 variantes fonctionnent avec et sans valeur initiale, en light et en dark ;
+le label reste cliquable et relié (`for`/`id`) ; un lecteur d'écran annonce label et erreur.
+**Wizard — étape « Participant »** (Reactive Forms, `FormGroup` typé, validateurs sync + async « email déjà inscrit »),
+entièrement en `ui-floatlabel` + `uiInputText` + `ui-field-error` + `ui-button`.
 
 **E2E (premier test)** : lance `npx nx e2e showcase-e2e` une fois pour voir l'outillage, puis écris le premier
 scénario : « l'étape Participant affiche les erreurs et bloque Suivant tant qu'elle est invalide ».
-Le trouver par `getByLabel('Email')` doit marcher — sinon, corrige le DS.
+`getByLabel('Email')` doit trouver le champ — sinon, le floatlabel est mal relié.
 
-**Piège** : `FormControl` n'est pas réactif au sens signal — combien de « ponts » `toSignal()` as-tu dû écrire ?
+**Piège** : un champ pré-rempli par le navigateur (autofill) ou par `patchValue()` : ton label flotte-t-il ?
+Et pourquoi `placeholder=" "` (un espace) est-il une astuce classique pour `:placeholder-shown` ?
+
+## Étape 4 — Contrôles CVA : `ui-checkbox`, `ui-radiobutton`, `ui-select`
+
+**Concepts** : `ControlValueAccessor` (`writeValue`, `registerOnChange`, `registerOnTouched`, `setDisabledState`),
+`NG_VALUE_ACCESSOR` + `forwardRef`. État interne en **signaux** : `writeValue` fait un `value.set(...)`,
+donc pas besoin de `markForCheck()` en zoneless. Pour `ui-select` : `@angular/cdk/overlay` + `@angular/cdk/a11y`
+(`ActiveDescendantKeyManager`), `role="combobox"` / `listbox` / `option`.
+
+**À faire** — calqués sur Optimus :
+- `ui-checkbox` : `binary` (booléen) **ou** `value` (case dans un groupe → tableau de valeurs), `inputId`, `invalid`.
+- `ui-radiobutton` : `value`, `name`, `inputId`.
+- `ui-select` : `options`, `optionLabel`, `optionValue`, `placeholder`, `showClear`, `invalid` ; liste en overlay CDK,
+  navigation clavier (flèches, Entrée, Échap, saisie de lettres).
+- **`ui-select` doit marcher dans `ui-floatlabel`** : le label doit flotter quand une option est choisie.
+  `:placeholder-shown` ne marche plus ici (pas d'`<input>`) : comment l'informer ? (indice : Optimus pose des classes
+  d'état « filled » / « focus » sur l'hôte du contrôle).
+
+**Critères** : chaque contrôle marche avec `formControlName`, `[formControl]` **et** `ngModel` ;
+`control.disable()` grise le composant ; `touched` passe à `true` au blur ; `ui-select` pilotable au clavier.
+**Wizard — étapes « Billet & options » et « Facturation »** (radio billet, checkboxes ateliers + validateur de groupe,
+select régime / pays, `FormArray` d'accompagnants, champs conditionnels).
+
+**Piège** : peut-on utiliser `model()` pour la valeur d'un contrôle CVA ? Qu'est-ce qui se passerait si
+on liait à la fois `[(value)]` et `formControlName` ? Et : combien de « ponts » `toSignal()` as-tu écrits depuis l'étape 3 ?
 Note-le, ça reviendra en phase 2.
 
-## Étape 5 — Overlays avec le CDK : `dialog`, `tooltip`, `toast` ; puis `tabs`
+## Étape 5 — `ui-stepper` + `ui-toast`, et fin du wizard
 
-**Concepts** : `@angular/cdk/overlay`, `Portal`, `FocusTrap`, `A11yModule`, `ComponentRef.setInput()`,
-`contentChildren()` (signal, plus de `QueryList.changes`), `TemplateRef`, `ngTemplateOutlet`.
+**Concepts** : `contentChildren()` (signal), `model()`, `TemplateRef` / `ngTemplateOutlet`, service à état en signaux,
+`aria-live` pour les annonces.
 
 **À faire**
-- `UiDialogService.open(Component | TemplateRef, config)` → `UiDialogRef` avec `afterClosed()`.
-- Directive `[uiTooltip]` (position, délai, `aria-describedby`).
-- `UiToastService` : pile de toasts en `signal<Toast[]>`, auto-dismiss.
-- `ui-tabs` / `ui-tab` (`selectedIndex = model(0)`, navigation clavier flèches, `role="tablist"`).
-- `ui-stepper` : indicateur d'étapes du wizard (étape courante `aria-current="step"`, étapes complétées / en erreur).
+- `ui-stepper` (version simplifiée d'Optimus) : `[(value)]` = étape courante ; `ui-step` (`value`, `label`, `completed`, `invalid`) ;
+  `aria-current="step"`, étapes cliquables seulement si accessibles.
+- `ui-toast` + `ToastService` : `add({ severity, summary, detail, life })`, pile en `signal<Toast[]>`, auto-dismiss,
+  région `aria-live="polite"`, position `top-right` par défaut.
+- **Wizard — étape « Récapitulatif »** + guard de route + soumission → toast de succès / `ui-message` d'erreur serveur.
 
-**Critères** : `Esc` ferme le dialog, focus piégé puis restauré ; tabs pilotables 100 % au clavier.
-
-**Puis : terminer le wizard** (étapes 2, 3, 4 du formulaire) en Reactive Forms : `FormArray` pour les accompagnants,
-validateur de groupe sur les ateliers, champs conditionnels, guard de route, dialog de confirmation + toast.
+**Critères** : stepper pilotable au clavier ; le toast est annoncé par un lecteur d'écran ; le wizard complet fonctionne.
 
 ## Étape 6 — Qualité & checkpoint « pré-Signal Forms »
 
 - Tests sur tous les composants (Vitest + `TestBed`, harness CDK en bonus).
 - `npx nx lint` respecte les frontières (essaie d'importer l'app depuis la lib : le lint doit hurler).
 - `npx nx build ui` → inspecte `dist/libs/ui` (FESM, `.d.ts`, `package.json`).
-- Event Hub v1 : liste d'évènements, filtre, wizard d'inscription complet, dialog de confirmation, toast.
+- **Bonus Optimus** : mode `unstyled` (global via `provideDsl({ unstyled: true })` ou `[unstyled]` par composant)
+  et **pass-through** `[pt]="{ root: '...', label: '...' }"` pour injecter des classes sur les éléments internes.
+- Event Hub v1 : liste d'évènements, wizard d'inscription complet, toast.
 - **Suite E2E du wizard complète** (`registration.spec.ts`), au minimum :
   1. parcours nominal des 4 étapes jusqu'au toast de confirmation, prix total vérifié ;
   2. « Suivant » bloqué + erreurs visibles sur une étape invalide ;
@@ -269,12 +400,13 @@ vs « le form décore ton signal » (Signal Forms).
 (`errors`, `disabled`, `touched`, `required`, `invalid`, `name`…).
 
 **À faire**
-1. `ui-input`, `ui-textarea`, `ui-select`, `ui-radio-group` → `FormValueControl` ; `ui-checkbox` → `FormCheckboxControl`.
+1. `ui-select`, `ui-radiobutton` → `FormValueControl` ; `ui-checkbox` → `FormCheckboxControl`.
+   (Et `uiInputText` / `uiTextarea` ? Ce sont des `<input>` natifs : regarde comment Signal Forms les gère sans rien faire.)
 2. **Décision d'archi** : garder aussi le `ControlValueAccessor` (compat Reactive Forms pour d'autres consommateurs)
    ou casser la compat ? Argumente dans `NOTES.md`. Si tu gardes les deux, comment éviter la double source de vérité ?
-3. `ui-form-field` lit l'état du champ (erreurs, touched) depuis les signaux plutôt que `NgControl` + `toSignal()`.
+3. `ui-field-error` et `uiInputText` lisent l'état du champ (erreurs, touched) depuis les signaux plutôt que `NgControl` + `toSignal()`.
 
-**Critères** : `git diff phase-1-done -- libs/ui/src/lib/input` montre clairement ce qui a disparu
+**Critères** : `git diff phase-1-done -- libs/ui/src/lib/select` montre clairement ce qui a disparu
 (`NG_VALUE_ACCESSOR`, callbacks, ponts `toSignal`).
 
 ## Étape 9 — Migrer les formulaires de l'app
