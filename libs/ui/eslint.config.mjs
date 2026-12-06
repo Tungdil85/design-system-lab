@@ -14,7 +14,9 @@ const eslintConfig = [
                 "error",
                 {
                     ignoredFiles: [
-                        "{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}"
+                        "{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}",
+                        // Les tests (vitest…) ne font pas partie du paquet publié.
+                        "{projectRoot}/**/*.spec.ts"
                     ]
                 }
             ]

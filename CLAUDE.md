@@ -36,7 +36,8 @@ Pour guider, s'appuyer sur la doc Optimus (theming/styled, page de chaque compos
 
 ## Suivi
 
-Étape en cours : **1A** (types + preset `Lumen`) — pas encore commencée.
+Étape en cours : **1C** (`provideDsl` + service `DslTheme`) — pas encore commencée.
+1A faite (commit). 1B faite (moteur `engine.ts`, 29 tests) — écrite par Claude à la demande de l'utilisateur, à lui faire relire/expliquer.
 Étape 0 terminée (tag `step-00`) : Nx 24.1.1, Angular 22.2, `ui` + `showcase` + `showcase-e2e`, zoneless, tags + `depConstraints`,
 scss par défaut, `libs/ui` vide (`index.ts` + `styles/base.scss`).
 Connu : `nx build ui` / `nx lint ui` échouent tant que `index.ts` n'exporte rien (attendu, se règle en 1A/1C).
