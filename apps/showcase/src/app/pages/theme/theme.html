@@ -1,0 +1,9 @@
+<p>theme works!</p>
+
+<button type="button" (click)="theme.toggleDarkMode()" [attr.aria-pressed]="theme.isDark()">
+  @if(theme.isDark()) {
+    Light Mode
+  } @else {
+    Dark Mode
+  }
+</button>
