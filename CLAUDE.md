@@ -36,7 +36,9 @@ Pour guider, s'appuyer sur la doc Optimus (theming/styled, page de chaque compos
 
 ## Suivi
 
-Étape en cours : **1C** (`provideDsl` + service `DslTheme`) — pas encore commencée.
+Étape en cours : **1C** presque finie — `provideDsl`, `DslTheme` (preset/css/effect, update*, `$dt`, dark mode SSR-safe), 65 tests.
+Reste 1C : `base.scss` (`@layer dsl`, branché dans showcase + `ng-package.json > assets`). Puis 1D (page `/theme`).
+Écrit par Claude à la demande : `$dt`, dark mode, `updatePreset`, `updateSurfacePalette`, tests DslTheme.
 1A faite (commit). 1B faite (moteur `engine.ts`, 29 tests) — écrite par Claude à la demande de l'utilisateur, à lui faire relire/expliquer.
 Étape 0 terminée (tag `step-00`) : Nx 24.1.1, Angular 22.2, `ui` + `showcase` + `showcase-e2e`, zoneless, tags + `depConstraints`,
 scss par défaut, `libs/ui` vide (`index.ts` + `styles/base.scss`).

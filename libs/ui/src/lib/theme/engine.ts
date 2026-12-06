@@ -49,14 +49,14 @@ export const flattenScheme = (tree: TokenTree, mode: 'light' | 'dark', prefix = 
   });
 
 /** Tous les tokens « fixes » d'un preset, sans les niveaux primitive / semantic / components dans les chemins. */
-const baseTokens = (preset: Preset): FlatToken[] => [
+export const baseTokens = (preset: Preset): FlatToken[] => [
   ...flatten(preset.primitive),
   ...flatten(preset.semantic),
   ...Object.entries(preset.components ?? {}).flatMap(([name, tokens]) => flatten(tokens, name)),
 ];
 
 /** Les tokens d'un mode (`light` / `dark`), pour semantic et chaque composant. */
-const schemeTokens = (preset: Preset, mode: 'light' | 'dark'): FlatToken[] => [
+export const schemeTokens = (preset: Preset, mode: 'light' | 'dark'): FlatToken[] => [
   ...flattenScheme(preset.semantic, mode),
   ...Object.entries(preset.components ?? {}).flatMap(([name, tokens]) => flattenScheme(tokens, mode, name)),
 ];

@@ -5,6 +5,9 @@ export const PALETTE_SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 
 export type PaletteShade = (typeof PALETTE_SHADES)[number]; // 50 | 100 | … | 950
 export type Palette = Record<PaletteShade, string>;
 
+/** Palette des gris (`semantic.surface`) : les 11 nuances + `0` (le blanc pur des fonds). */
+export type SurfacePalette = Palette & { 0: string };
+
 /** Une feuille : '#10b981', '{emerald.500}', '1px', 0.2… */
 export type TokenValue = string | number;
 
@@ -51,4 +54,19 @@ export interface DslConfig {
     preset: Preset;
     options?: ThemeOptions;
   };
+}
+
+// --- $dt() ---------------------------------------------------------------------
+
+/** Ce que renvoie `$dt('primary.color')` (comme `$dt` d'Optimus). */
+export interface DesignToken {
+  /** Le chemin demandé : `'primary.color'`. */
+  name: string;
+  /** Prêt pour le CSS : `'var(--dsl-primary-color)'` (suit le préfixe et le dark mode). */
+  variable: string;
+  /**
+   * La valeur brute écrite dans le preset : `'{primary.500}'`, `'#10b981'`…
+   * `{ light, dark }` si le token est dans un colorScheme ; `undefined` s'il n'existe pas.
+   */
+  value: TokenValue | { light?: TokenValue; dark?: TokenValue } | undefined;
 }
