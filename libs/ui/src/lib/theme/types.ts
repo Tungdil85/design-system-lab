@@ -43,3 +43,12 @@ export interface ThemeOptions {
   /** Encapsule le CSS généré dans un @layer. Défaut : false. */
   cssLayer?: false | { name: string; order: string };
 }
+// --- Configuration de provideDsl() ---------------------------------------------
+
+/** Ce que l'app passe à `provideDsl({ … })` (même forme que `provideOptimus`). */
+export interface DslConfig {
+  theme: {
+    preset: Preset;
+    options?: ThemeOptions;
+  };
+}
