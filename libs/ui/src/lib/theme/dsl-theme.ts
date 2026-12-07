@@ -12,6 +12,7 @@ const DARK_MODE_STORAGE_KEY = 'dsl-dark-mode';
  */
 @Injectable({ providedIn: 'root' })
 export class DslTheme {
+
   /** La config de provideDsl(). */
   private readonly config = inject(DSL_CONFIG);
   private readonly document = inject(DOCUMENT);

@@ -1,4 +1,4 @@
-import { Preset, ThemeOptions, TokenTree, TokenValue } from './types';
+import { PALETTE_SHADES, Palette, Preset, SurfacePalette, ThemeOptions, TokenTree, TokenValue } from './types';
 
 /** Une variable aplatie : son chemin (`primary.hoverColor`) et sa valeur brute. */
 export type FlatToken = [path: string, value: TokenValue];
@@ -122,3 +122,17 @@ export const definePreset = <T extends object>(base: T, ...overrides: TokenTree[
     (acc, override) => deepMerge(acc, override),
     deepMerge(base as unknown as TokenTree, {}),
   ) as unknown as T;
+
+/**
+ * Prend en entrée un nom de couleur et retourne la palette correspondante :
+ * `getPalette('blue')` → `{ 50: '{blue.50}', …, 950: '{blue.950}' }`.
+ * Ce sont des références vers la palette primitive, pas des couleurs copiées.
+ */
+export const getPalette = (color: string): Palette =>
+  Object.fromEntries(PALETTE_SHADES.map((shade) => [shade, `{${color}.${shade}}`])) as Palette;
+
+/** Les mêmes références, plus `0` : le blanc pur des fonds, absent des palettes primitives. */
+export const getSurfacePalette = (color: string): SurfacePalette => ({
+  0: '#ffffff',
+  ...getPalette(color),
+});

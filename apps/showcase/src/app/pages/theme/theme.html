@@ -1,9 +1,16 @@
-<p>theme works!</p>
+<!-- Texte fixe + aria-pressed : le lecteur d'écran annonce « Mode sombre, bouton, enfoncé / non enfoncé ». -->
+<button type="button" (click)="theme.toggleDarkMode()" [attr.aria-pressed]="theme.isDark()">Mode sombre</button>
 
-<button type="button" (click)="theme.toggleDarkMode()" [attr.aria-pressed]="theme.isDark()">
-  @if(theme.isDark()) {
-    Light Mode
-  } @else {
-    Dark Mode
+<label for="primary-color">Couleur primaire</label>
+<select id="primary-color" #primarySelect (change)="setPrimaryColor(primarySelect.value)">
+  @for (color of primaryColors; track color) {
+    <option [value]="color">{{ color }}</option>
   }
-</button>
+</select>
+
+<label for="surface-color">Surface</label>
+<select id="surface-color" #surfaceSelect (change)="setSurfaceColor(surfaceSelect.value)">
+  @for (color of surfaceColors; track color) {
+    <option [value]="color">{{ color }}</option>
+  }
+</select>

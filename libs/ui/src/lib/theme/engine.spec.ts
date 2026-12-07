@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { definePreset, flatten, resolveValue, toCss, toCssVarName } from './engine';
+import { definePreset, flatten, getPalette, getSurfacePalette, resolveValue, toCss, toCssVarName } from './engine';
 import { Lumen } from './presets/lumen';
 import { Preset } from './types';
 
@@ -196,5 +196,30 @@ describe('definePreset', () => {
     expect(custom.semantic.primary[500]).toBe('{red.500}');
     expect(custom.semantic.primary[400]).toBe('{emerald.400}');
     expect(Lumen.semantic.primary[500]).toBe('{emerald.500}');
+  });
+});
+describe('getPalette', () => {
+  it('fabrique les 11 nuances', () => {
+    expect(Object.keys(getPalette('blue'))).toEqual(['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950']);
+  });
+  it('produit des références vers la palette primitive, pas des couleurs', () => {
+    const palette = getPalette('blue');
+    expect(palette[50]).toBe('{blue.50}');
+    expect(palette[500]).toBe('{blue.500}');
+    expect(palette[950]).toBe('{blue.950}');
+  });
+  it('une fois dans un preset, la primaire pointe vers les variables de la palette choisie', () => {
+    const css = toCss(definePreset(Lumen, { semantic: { primary: getPalette('blue') } }));
+    expect(css).toContain('--dsl-primary-500: var(--dsl-blue-500);');
+    expect(css).not.toContain('--dsl-primary-500: var(--dsl-emerald-500);');
+  });
+});
+
+describe('getSurfacePalette', () => {
+  it('ajoute la nuance 0 (blanc pur) aux références de la palette', () => {
+    const surface = getSurfacePalette('zinc');
+    expect(surface[0]).toBe('#ffffff');
+    expect(surface[500]).toBe('{zinc.500}');
+    expect(Object.keys(surface)).toHaveLength(12);
   });
 });
