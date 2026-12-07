@@ -1,16 +1,62 @@
-<!-- Texte fixe + aria-pressed : le lecteur d'écran annonce « Mode sombre, bouton, enfoncé / non enfoncé ». -->
-<button type="button" (click)="theme.toggleDarkMode()" [attr.aria-pressed]="theme.isDark()">Mode sombre</button>
+<h1>Thème</h1>
 
-<label for="primary-color">Couleur primaire</label>
-<select id="primary-color" #primarySelect (change)="setPrimaryColor(primarySelect.value)">
-  @for (color of primaryColors; track color) {
-    <option [value]="color">{{ color }}</option>
-  }
-</select>
+<section class="controls" aria-label="Réglages du thème">
+  <!-- Texte fixe + aria-pressed : le lecteur d'écran annonce « Mode sombre, bouton, enfoncé / non enfoncé ». -->
+  <button type="button" (click)="theme.toggleDarkMode()" [attr.aria-pressed]="theme.isDark()">Mode sombre</button>
 
-<label for="surface-color">Surface</label>
-<select id="surface-color" #surfaceSelect (change)="setSurfaceColor(surfaceSelect.value)">
-  @for (color of surfaceColors; track color) {
-    <option [value]="color">{{ color }}</option>
+  <label for="primary-color">Couleur primaire</label>
+  <select id="primary-color" #primarySelect (change)="setPrimaryColor(primarySelect.value)">
+    @for (color of primaryColors; track color) {
+      <option [value]="color">{{ color }}</option>
+    }
+  </select>
+
+  <label for="surface-color">Surface</label>
+  <select id="surface-color" #surfaceSelect (change)="setSurfaceColor(surfaceSelect.value)">
+    @for (color of surfaceColors; track color) {
+      <option [value]="color">{{ color }}</option>
+    }
+  </select>
+</section>
+
+<h2>Palettes</h2>
+<div class="palettes" role="table" aria-label="Palettes de couleurs">
+  <div role="row" class="palette-row">
+    <span role="columnheader"></span>
+    @for (shade of shades; track shade) {
+      <span role="columnheader" class="shade-label">{{ shade }}</span>
+    }
+  </div>
+  @for (row of paletteRows(); track row.name) {
+    <div role="row" class="palette-row">
+      <span role="rowheader" class="palette-name">{{ row.name }}</span>
+      @for (swatch of row.swatches; track swatch.shade) {
+        <span role="cell" class="swatch" [style.background]="swatch.variable" [title]="swatch.variable"></span>
+      }
+    </div>
   }
-</select>
+</div>
+
+<h2>Tokens sémantiques</h2>
+<table class="tokens">
+  <thead>
+    <tr>
+      <th scope="col">Token</th>
+      <th scope="col">Variable</th>
+      <th scope="col">Light</th>
+      <th scope="col">Dark</th>
+      <th scope="col">Actuel</th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of semanticRows(); track row.path) {
+      <tr>
+        <th scope="row">{{ row.path }}</th>
+        <td><code>{{ row.variable }}</code></td>
+        <td><code>{{ row.light }}</code></td>
+        <td><code>{{ row.dark }}</code></td>
+        <td><span class="swatch" [style.background]="row.variable"></span></td>
+      </tr>
+    }
+  </tbody>
+</table>

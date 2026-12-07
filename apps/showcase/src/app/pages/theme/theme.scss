@@ -1,1 +1,63 @@
+// Uniquement des var(--dsl-…) : la page suit le preset et le dark mode sans rien coder.
+:host {
+  display: block;
+  padding: 1.5rem;
+}
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.palettes {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.palette-row {
+  display: grid;
+  grid-template-columns: 6rem repeat(11, 2.5rem);
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.palette-name,
+.shade-label {
+  font-size: 0.875rem;
+  color: var(--dsl-text-muted-color);
+}
+
+.shade-label {
+  text-align: center;
+}
+
+.swatch {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--dsl-border-radius-sm);
+  // Bordure pour que les nuances très claires restent visibles sur fond clair.
+  border: 1px solid var(--dsl-content-border-color);
+}
+
+.tokens {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 0.375rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--dsl-content-border-color);
+  }
+
+  thead th {
+    color: var(--dsl-text-muted-color);
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+}
