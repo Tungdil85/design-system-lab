@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { baseTokens, flatten, schemeTokens, toCss } from '../engine';
+import { Preset } from '../types';
+import { Lumen } from './lumen';
+
+// `satisfies` garde le type EXACT de Lumen : tant que `components` n'y est pas écrit, `Lumen.components`
+// ne compile même pas. On le relit comme un Preset (où `components` est optionnel) pour que les tests
+// échouent proprement au lieu de casser la compilation.
+const preset: Preset = Lumen;
+
+/** Le chemin existe-t-il dans cette liste de tokens aplatis ? */
+const has = (tokens: [string, unknown][], path: string) => tokens.some(([p]) => p === path);
+
+// Mini-étape 6 : l'opacité d'un élément désactivé est une décision GLOBALE (boutons, champs, cases…) → sémantique.
+describe('Lumen — sémantique', () => {
+  it('déclare semantic.disabledOpacity', () => {
+    expect(has(baseTokens(Lumen), 'disabledOpacity')).toBe(true);
+  });
+});
+
+// Mini-étape 3b : les tokens de composant du bouton (`components.button` dans le preset).
+describe('Lumen — tokens du bouton', () => {
+  it('déclare des tokens pour le composant button', () => {
+    expect(preset.components?.['button']).toBeDefined();
+  });
+
+  it.each(['paddingX', 'paddingY', 'borderRadius', 'gap', 'fontWeight'])(
+    'déclare le token de forme button.%s (identique en light et en dark)',
+    (token) => {
+      expect(has(baseTokens(Lumen), `button.${token}`)).toBe(true);
+    },
+  );
+
+  const severities = ['primary', 'secondary', 'success', 'danger'] as const;
+  const colorTokens = ['background', 'hoverBackground', 'activeBackground', 'borderColor', 'color'] as const;
+
+  describe.each(['light', 'dark'] as const)('en %s', (mode) => {
+    it.each(severities.flatMap((severity) => colorTokens.map((token) => [severity, token])))(
+      'déclare button.%s.%s',
+      (severity, token) => {
+        expect(has(schemeTokens(Lumen, mode), `button.${severity}.${token}`)).toBe(true);
+      },
+    );
+  });
+
+  // Mini-étape 4 : les variantes outlined et text, déclinées par severity.
+  // Fond transparent au repos : seuls le survol, l'appui, la bordure (outlined) et le texte ont une couleur.
+  const variantTokens = {
+    outlined: ['hoverBackground', 'activeBackground', 'borderColor', 'color'],
+    text: ['hoverBackground', 'activeBackground', 'color'],
+  } as const;
+
+  describe.each(['light', 'dark'] as const)('variantes en %s', (mode) => {
+    it.each(
+      (['outlined', 'text'] as const).flatMap((variant) =>
+        severities.flatMap((severity) => variantTokens[variant].map((token) => [variant, severity, token])),
+      ),
+    )('déclare button.%s.%s.%s', (variant, severity, token) => {
+      expect(has(schemeTokens(Lumen, mode), `button.${variant}.${severity}.${token}`)).toBe(true);
+    });
+  });
+
+  // Mini-étape 5 : la taille ne dépend pas du mode → tokens de base, hors colorScheme.
+  it.each(['fontSize', 'sm.fontSize', 'sm.paddingX', 'sm.paddingY', 'lg.fontSize', 'lg.paddingX', 'lg.paddingY'])(
+    'déclare le token de taille button.%s',
+    (token) => {
+      expect(has(baseTokens(Lumen), `button.${token}`)).toBe(true);
+    },
+  );
+
+  it('génère les variables CSS --dsl-button-*', () => {
+    const css = toCss(Lumen);
+    expect(css).toContain('--dsl-button-padding-x:');
+    expect(css).toContain('--dsl-button-primary-background:');
+    expect(css).toContain('--dsl-button-danger-hover-background:');
+    expect(css).toContain('--dsl-button-outlined-primary-border-color:');
+    expect(css).toContain('--dsl-button-text-danger-hover-background:');
+    expect(css).toContain('--dsl-button-sm-padding-x:');
+    expect(css).toContain('--dsl-button-lg-font-size:');
+  });
+
+  it("n'écrit aucune couleur en dur : le composant ne fait que référencer des tokens ({…})", () => {
+    const button = preset.components?.['button'] ?? {};
+    const values = [
+      ...flatten(button),
+      ...schemeTokens({ primitive: {}, semantic: {}, components: { button } }, 'light'),
+      ...schemeTokens({ primitive: {}, semantic: {}, components: { button } }, 'dark'),
+    ].map(([, value]) => String(value));
+
+    const hardcodedColors = values.filter((value) => /#[0-9a-f]{3,8}\b|rgb|hsl/i.test(value));
+    expect(hardcodedColors).toEqual([]);
+  });
+});

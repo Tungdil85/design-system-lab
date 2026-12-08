@@ -1,0 +1,147 @@
+// Aucune couleur ni taille en dur : tout vient des tokens `components.button` du preset (--dsl-button-*).
+// Changer le preset (updatePreset, updatePrimaryPalette, dark mode) restyle donc le bouton sans toucher ce fichier.
+
+// <ui-button> est un élément inconnu du navigateur, donc `inline` par défaut : on le rend
+// `inline-flex` pour qu'il se comporte comme un vrai bouton (marges, alignement).
+:host {
+  display: inline-flex;
+}
+
+// --- La forme : commune à toutes les severities ---------------------------------
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--dsl-button-gap);
+  padding: var(--dsl-button-padding-y) var(--dsl-button-padding-x);
+  border: 1px solid transparent;
+  border-radius: var(--dsl-button-border-radius);
+  font: inherit; // un <button> n'hérite pas de la police de la page par défaut
+  font-size: var(--dsl-button-font-size);
+  font-weight: var(--dsl-button-font-weight);
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dsl-transition-duration),
+    border-color var(--dsl-transition-duration),
+    color var(--dsl-transition-duration);
+  // Le focus clavier vient de base.scss (:focus-visible + tokens focusRing) : rien à refaire ici.
+}
+
+// --- Icône : en `em`, elle suit la taille de police, donc `size` (sm / lg) sans règle de plus.
+.ui-button-icon {
+  width: 1.125em;
+  height: 1.125em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor; // la couleur du texte du bouton : suit severity, variant et dark mode
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// À droite : on ne déplace pas l'élément dans le HTML, on change son ordre dans le flex.
+.ui-button-icon-right {
+  order: 1;
+}
+
+// --- Les tailles : seuls le padding et la police changent ; les couleurs restent celles de la severity.
+@each $size in sm, lg {
+  .ui-button-#{$size} {
+    padding: var(--dsl-button-#{$size}-padding-y) var(--dsl-button-#{$size}-padding-x);
+    font-size: var(--dsl-button-#{$size}-font-size);
+  }
+}
+
+// --- Les couleurs : une classe par severity -------------------------------------
+// La boucle génère .ui-button-primary, .ui-button-secondary… avec les variables correspondantes.
+@each $severity in primary, secondary, success, danger {
+  .ui-button-#{$severity} {
+    background: var(--dsl-button-#{$severity}-background);
+    border-color: var(--dsl-button-#{$severity}-border-color);
+    color: var(--dsl-button-#{$severity}-color);
+
+    // :not(:disabled) : un bouton désactivé ne réagit plus au survol ni à l'appui.
+    &:not(:disabled):hover {
+      background: var(--dsl-button-#{$severity}-hover-background);
+      border-color: var(--dsl-button-#{$severity}-hover-background);
+    }
+
+    &:not(:disabled):active {
+      background: var(--dsl-button-#{$severity}-active-background);
+      border-color: var(--dsl-button-#{$severity}-active-background);
+    }
+
+    // --- Variantes : `&.` = le bouton porte LES DEUX classes (.ui-button-danger.ui-button-outlined).
+    // Ce sélecteur est plus spécifique que .ui-button-danger seul : il gagne sans !important.
+
+    // Contour : fond transparent, bordure et texte colorés.
+    &.ui-button-outlined {
+      background: transparent;
+      border-color: var(--dsl-button-outlined-#{$severity}-border-color);
+      color: var(--dsl-button-outlined-#{$severity}-color);
+
+      &:not(:disabled):hover {
+        background: var(--dsl-button-outlined-#{$severity}-hover-background);
+      }
+
+      &:not(:disabled):active {
+        background: var(--dsl-button-outlined-#{$severity}-active-background);
+      }
+    }
+
+    // Texte : ni fond ni bordure au repos ; un léger fond apparaît au survol.
+    &.ui-button-text {
+      background: transparent;
+      border-color: transparent;
+      color: var(--dsl-button-text-#{$severity}-color);
+
+      &:not(:disabled):hover {
+        background: var(--dsl-button-text-#{$severity}-hover-background);
+        border-color: transparent;
+      }
+
+      &:not(:disabled):active {
+        background: var(--dsl-button-text-#{$severity}-active-background);
+        border-color: transparent;
+      }
+    }
+  }
+}
+
+// --- Désactivé (et en chargement, qui désactive aussi le <button>) ---------------
+// L'opacité vient du token sémantique `disabledOpacity` : la même pour tous les composants du DS.
+.ui-button:disabled {
+  opacity: var(--dsl-disabled-opacity);
+  cursor: not-allowed;
+}
+
+// Pendant le chargement, on montre que ça travaille plutôt qu'un bouton « interdit ».
+.ui-button-loading:disabled {
+  cursor: progress;
+}
+
+// --- Spinner : un cercle dont un quart est transparent, qui tourne -----------------
+// `currentColor` : il prend la couleur du texte du bouton, donc suit severity, variant et dark mode.
+.ui-button-spinner {
+  width: 1em; // 1em = taille de la police : le spinner suit size (sm / lg)
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%; // un carré + 50 % = un cercle
+  animation: ui-button-spin 0.8s linear infinite;
+}
+
+@keyframes ui-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Accessibilité : si l'utilisateur a demandé moins d'animations dans son OS, on ralentit fortement.
+@media (prefers-reduced-motion: reduce) {
+  .ui-button-spinner {
+    animation-duration: 2.4s;
+  }
+}

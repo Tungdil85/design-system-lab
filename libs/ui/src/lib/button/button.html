@@ -1,0 +1,12 @@
+<!-- aria-busy : `true` pendant le chargement, `null` sinon (null = attribut ABSENT, pas aria-busy="false"). -->
+<button
+  type="button"
+  [class]="classes()"
+  [disabled]="disabled() || loading()"
+  [attr.aria-busy]="loading() || null"
+>
+  @if (loading()) {
+    <span class="ui-button-spinner" aria-hidden="true"></span>
+  }
+  <ng-content>{{label()}}</ng-content>
+</button>

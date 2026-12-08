@@ -36,11 +36,13 @@ Pour guider, s'appuyer sur la doc Optimus (theming/styled, page de chaque compos
 
 ## Suivi
 
-Étape en cours : **1C** presque finie — `provideDsl`, `DslTheme` (preset/css/effect, update*, `$dt`, dark mode SSR-safe), 65 tests.
-Reste 1C : `base.scss` (`@layer dsl`, branché dans showcase + `ng-package.json > assets`). Puis 1D (page `/theme`).
-Écrit par Claude à la demande : `$dt`, dark mode, `updatePreset`, `updateSurfacePalette`, tests DslTheme.
+Étape en cours : **2** (`ui-button` puis `ui-message`) — pas encore commencée.
+Phase 1 (1A→1D) terminée et commitée : moteur, `provideDsl`, `DslTheme`, `base.scss`, `getPalette`/`getSurfacePalette` (69 tests),
+page `/theme` (sélecteurs primaire/surface, dark mode, grille palettes + tokens via `computed` + `$dt`).
+Écrit par Claude à la demande : `$dt`, dark mode, `updatePreset`, `updateSurfacePalette`, tests DslTheme, grille de `/theme`.
+L'utilisateur trouve le niveau élevé par moments : découper en petites étapes, une à la fois.
 1A faite (commit). 1B faite (moteur `engine.ts`, 29 tests) — écrite par Claude à la demande de l'utilisateur, à lui faire relire/expliquer.
 Étape 0 terminée (tag `step-00`) : Nx 24.1.1, Angular 22.2, `ui` + `showcase` + `showcase-e2e`, zoneless, tags + `depConstraints`,
 scss par défaut, `libs/ui` vide (`index.ts` + `styles/base.scss`).
-Connu : `nx build ui` / `nx lint ui` échouent tant que `index.ts` n'exporte rien (attendu, se règle en 1A/1C).
+Connu : `nx lint ui` signale `@angular/common` inutilisé (dependency-checks) tant qu'aucun composant ne l'importe.
 (Mettre à jour cette ligne au fil de l'avancement.)

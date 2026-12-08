@@ -5,3 +5,6 @@ export { definePreset, getPalette, getSurfacePalette } from './lib/theme/engine'
 export { DSL_CONFIG } from './lib/theme/dsl-config';
 export { provideDsl } from './lib/theme/provide-dsl';
 export { DslTheme } from './lib/theme/dsl-theme';
+
+// Composants
+export { Button, type ButtonSeverity } from './lib/button/button';

@@ -107,6 +107,8 @@ export const Lumen = {
   semantic: {
     // --- Identique en light et en dark ---------------------------------------
     transitionDuration: '200ms',
+    // Opacité de tout élément désactivé (bouton, champ, case…) : une seule valeur pour tout le DS.
+    disabledOpacity: '0.6',
     focusRing: {
       width: '2px',
       style: 'solid',
@@ -212,4 +214,107 @@ export const Lumen = {
       },
     },
   },
+  components: {
+    button: {
+      // la forme, identique en light et en dark
+      paddingX: '1rem',
+      paddingY: '0.5rem',
+      gap: '0.5rem',
+      borderRadius: '{borderRadius.md}',
+      fontWeight: '600',
+      fontSize: '1rem',
+      sm: { fontSize: '0.875rem', paddingX: '0.625rem', paddingY: '0.375rem' },
+      lg: { fontSize: '1.125rem', paddingX: '1.25rem', paddingY: '0.75rem' },
+      // les couleurs, qui changent selon le mode
+      colorScheme: {
+        light: {
+          primary: {
+            background: '{primary.color}',
+            hoverBackground: '{primary.hoverColor}',
+            activeBackground: '{primary.activeColor}',
+            borderColor: '{primary.color}',
+            color: '{primary.contrastColor}',
+          },
+          secondary: {
+            background: '{surface.100}',
+            hoverBackground: '{surface.200}',
+            activeBackground: '{surface.300}',
+            borderColor: '{surface.100}',
+            color: '{surface.700}',
+          },
+          success: {
+            background: '{emerald.700}',
+            hoverBackground: '{emerald.800}',
+            activeBackground: '{emerald.900}',
+            borderColor: '{emerald.700}',
+            color: '{surface.0}',
+          },
+          danger: {
+            background: '{red.600}',
+            hoverBackground: '{red.700}',
+            activeBackground: '{red.800}',
+            borderColor: '{red.600}',
+            color: '{surface.0}',
+          },
+          // Variantes : fond transparent au repos, couleur légère au survol / à l'appui.
+          outlined: {
+            primary: { hoverBackground: '{primary.50}', activeBackground: '{primary.100}', borderColor: '{primary.200}', color: '{primary.color}' },
+            secondary: { hoverBackground: '{surface.50}', activeBackground: '{surface.100}', borderColor: '{surface.200}', color: '{surface.600}' },
+            success: { hoverBackground: '{emerald.50}', activeBackground: '{emerald.100}', borderColor: '{emerald.200}', color: '{emerald.700}' },
+            danger: { hoverBackground: '{red.50}', activeBackground: '{red.100}', borderColor: '{red.200}', color: '{red.700}' },
+          },
+          text: {
+            primary: { hoverBackground: '{primary.50}', activeBackground: '{primary.100}', color: '{primary.color}' },
+            secondary: { hoverBackground: '{surface.50}', activeBackground: '{surface.100}', color: '{surface.600}' },
+            success: { hoverBackground: '{emerald.50}', activeBackground: '{emerald.100}', color: '{emerald.700}' },
+            danger: { hoverBackground: '{red.50}', activeBackground: '{red.100}', color: '{red.700}' },
+          },
+        },
+        dark: {
+          // Mêmes références qu'en light : ce sont les tokens primary.* qui changent avec le mode.
+          primary: {
+            background: '{primary.color}',
+            hoverBackground: '{primary.hoverColor}',
+            activeBackground: '{primary.activeColor}',
+            borderColor: '{primary.color}',
+            color: '{primary.contrastColor}',
+          },
+          secondary: {
+            background: '{surface.800}',
+            hoverBackground: '{surface.700}',
+            activeBackground: '{surface.600}',
+            borderColor: '{surface.800}',
+            color: '{surface.200}',
+          },
+          success: {
+            background: '{emerald.400}',
+            hoverBackground: '{emerald.300}',
+            activeBackground: '{emerald.200}',
+            borderColor: '{emerald.400}',
+            color: '{emerald.950}',
+          },
+          danger: {
+            background: '{red.400}',
+            hoverBackground: '{red.300}',
+            activeBackground: '{red.200}',
+            borderColor: '{red.400}',
+            color: '{red.950}',
+          },
+          // En dark, les nuances s'inversent : fonds très foncés (950/900), textes clairs (400).
+          outlined: {
+            primary: { hoverBackground: '{primary.950}', activeBackground: '{primary.900}', borderColor: '{primary.700}', color: '{primary.color}' },
+            secondary: { hoverBackground: '{surface.950}', activeBackground: '{surface.900}', borderColor: '{surface.700}', color: '{surface.300}' },
+            success: { hoverBackground: '{emerald.950}', activeBackground: '{emerald.900}', borderColor: '{emerald.700}', color: '{emerald.400}' },
+            danger: { hoverBackground: '{red.950}', activeBackground: '{red.900}', borderColor: '{red.700}', color: '{red.400}' },
+          },
+          text: {
+            primary: { hoverBackground: '{primary.950}', activeBackground: '{primary.900}', color: '{primary.color}' },
+            secondary: { hoverBackground: '{surface.950}', activeBackground: '{surface.900}', color: '{surface.300}' },
+            success: { hoverBackground: '{emerald.950}', activeBackground: '{emerald.900}', color: '{emerald.400}' },
+            danger: { hoverBackground: '{red.950}', activeBackground: '{red.900}', color: '{red.400}' },
+          },
+        },
+      },
+    },
+  }
 } satisfies Preset;
