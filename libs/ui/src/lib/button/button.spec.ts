@@ -247,6 +247,31 @@ describe('Button', () => {
       });
     });
   });
+
+  describe('dt (surcharge des tokens pour cette instance)', () => {
+    const host = (): HTMLElement => fixture.nativeElement;
+
+    it('ne pose aucune variable par défaut', () => {
+      expect(host().getAttribute('style') ?? '').not.toContain('--dsl-');
+    });
+
+    it('pose les variables --dsl-button-* sur l\'hôte', async () => {
+      fixture.componentRef.setInput('dt', { borderRadius: '9999px', primary: { background: '{violet.500}' } });
+      await fixture.whenStable();
+
+      expect(host().style.getPropertyValue('--dsl-button-border-radius')).toBe('9999px');
+      expect(host().style.getPropertyValue('--dsl-button-primary-background')).toBe('var(--dsl-violet-500)');
+    });
+
+    it('retire les variables quand dt redevient vide', async () => {
+      fixture.componentRef.setInput('dt', { borderRadius: '9999px' });
+      await fixture.whenStable();
+      fixture.componentRef.setInput('dt', undefined);
+      await fixture.whenStable();
+
+      expect(host().style.getPropertyValue('--dsl-button-border-radius')).toBe('');
+    });
+  });
 });
 
 // --- Contenu projeté : <ui-button>Suivant</ui-button> -----------------------------

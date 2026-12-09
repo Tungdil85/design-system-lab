@@ -136,3 +136,15 @@ export const getSurfacePalette = (color: string): SurfacePalette => ({
   0: '#ffffff',
   ...getPalette(color),
 });
+
+/**
+ * Tokens d'UNE instance (input `dt` d'un composant) → variables CSS à poser sur son hôte.
+ * `componentTokens('button', { borderRadius: '9999px', primary: { background: '{violet.500}' } })`
+ * → `{ '--dsl-button-border-radius': '9999px', '--dsl-button-primary-background': 'var(--dsl-violet-500)' }`.
+ * Les variables CSS sont héritées : posées sur l'hôte, elles l'emportent sur `:root` pour ce composant seul.
+ * Pas de `colorScheme` ici : une surcharge locale vaut pour les deux modes.
+ */
+export const componentTokens = (component: string, dt: TokenTree | undefined, prefix = 'dsl'): Record<string, string> =>
+  Object.fromEntries(
+    flatten(dt ?? {}).map(([path, value]) => [toCssVarName(`${component}.${path}`, prefix), resolveValue(value, prefix)]),
+  );

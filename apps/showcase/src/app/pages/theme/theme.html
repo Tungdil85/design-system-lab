@@ -37,6 +37,16 @@
   <ui-button label="Grand" icon="plus" size="large" />
 </div>
 
+<h3>Surcharge d'une instance ([dt])</h3>
+<div class="demo-row">
+  <ui-button label="Normal" icon="check" severity="secondary" [dt]="{ secondary: { background: 'yellow', borderColor: 'yellow' } }"  />
+  <ui-button
+    label="Pilule violette"
+    icon="check"
+    [dt]="{ borderRadius: '9999px', paddingX: '1.5rem', primary: { background: '{violet.500}', hoverBackground: '{violet.600}', borderColor: '{violet.500}' } }"
+  />
+</div>
+
 <h3>Contenu projeté</h3>
 <div class="demo-row">
   <ui-button icon="arrow-right" iconPos="right" variant="outlined" (click)="theme.toggleDarkMode()">

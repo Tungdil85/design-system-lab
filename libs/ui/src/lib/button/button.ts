@@ -1,5 +1,8 @@
-import { Component, booleanAttribute, computed, input } from '@angular/core';
+import { Component, booleanAttribute, computed, inject, input } from '@angular/core';
 import { ICONS, type IconName } from '../icons/icons';
+import { DSL_CONFIG } from '../theme/dsl-config';
+import { componentTokens } from '../theme/engine';
+import { type ComponentTokens } from '../theme/types';
 
 export type ButtonSeverity = 'primary' | 'secondary' | 'success' | 'danger';
 export type ButtonVariant = 'outlined' | 'text';
@@ -13,6 +16,8 @@ const SIZE_CLASS: Record<ButtonSize, string> = { small: 'sm', large: 'lg' };
   imports: [],
   templateUrl: './button.html',
   styleUrl: './button.scss',
+  // Les variables de `dt` sont posées sur <ui-button> : héritées, elles ne changent que CE bouton.
+  host: { '[style]': 'dtStyle()' },
 })
 export class Button {
   readonly label = input<string>('');
@@ -23,6 +28,12 @@ export class Button {
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly icon = input<IconName | undefined>();
   readonly iconPos = input<ButtonIconPos>('left');
+  /** Surcharge des tokens `components.button` pour cette instance : `[dt]="{ borderRadius: '9999px' }"`. */
+  readonly dt = input<ComponentTokens>();
+
+  private readonly prefix = inject(DSL_CONFIG, { optional: true })?.theme.options?.prefix ?? 'dsl';
+
+  protected readonly dtStyle = computed(() => componentTokens('button', this.dt(), this.prefix));
 
   protected readonly classes = computed(() => {
     const variant = this.variant();

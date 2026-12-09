@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { definePreset, flatten, getPalette, getSurfacePalette, resolveValue, toCss, toCssVarName } from './engine';
+import { componentTokens, definePreset, flatten, getPalette, getSurfacePalette, resolveValue, toCss, toCssVarName } from './engine';
 import { Lumen } from './presets/lumen';
 import { Preset } from './types';
 
@@ -221,5 +221,30 @@ describe('getSurfacePalette', () => {
     expect(surface[0]).toBe('#ffffff');
     expect(surface[500]).toBe('{zinc.500}');
     expect(Object.keys(surface)).toHaveLength(12);
+  });
+});
+
+describe('componentTokens', () => {
+  it('préfixe chaque token avec le nom du composant', () => {
+    expect(componentTokens('button', { borderRadius: '9999px' })).toEqual({ '--dsl-button-border-radius': '9999px' });
+  });
+  it('aplatit les sous-arbres (sévérité, taille)', () => {
+    expect(componentTokens('button', { primary: { hoverBackground: 'red' }, sm: { paddingX: '1rem' } })).toEqual({
+      '--dsl-button-primary-hover-background': 'red',
+      '--dsl-button-sm-padding-x': '1rem',
+    });
+  });
+  it('résout les références {…} en var()', () => {
+    expect(componentTokens('button', { primary: { background: '{violet.500}' } })).toEqual({
+      '--dsl-button-primary-background': 'var(--dsl-violet-500)',
+    });
+  });
+  it('suit le préfixe', () => {
+    expect(componentTokens('button', { gap: '{borderRadius.md}' }, 'acme')).toEqual({
+      '--acme-button-gap': 'var(--acme-border-radius-md)',
+    });
+  });
+  it('renvoie un objet vide sans dt', () => {
+    expect(componentTokens('button', undefined)).toEqual({});
   });
 });
