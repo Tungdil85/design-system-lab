@@ -20,12 +20,28 @@
 </section>
 
 <h2>Composants</h2>
-<div>
+<h3>Icônes</h3>
+<div class="demo-row">
+  <ui-button label="Précédent" icon="arrow-left" severity="secondary" />
+  <ui-button label="Suivant" icon="arrow-right" iconPos="right" />
+  <ui-button label="Ajouter" icon="plus" variant="outlined" />
+  <ui-button label="Valider" icon="check" severity="success"  />
+  <ui-button label="Supprimer" icon="times" severity="danger" variant="text" />
+  <ui-button label="Envoi…" icon="check" loading />
+</div>
 
-<ui-button severity="danger" variant="outlined" size="small" (click)="theme.toggleDarkMode()" loading>
-    {{theme.isDark() ? 'Mode clair' : 'Mode sombre'}}
+<h3>Tailles</h3>
+<div class="demo-row">
+  <ui-button label="Petit" icon="plus" size="small" />
+  <ui-button label="Normal" icon="plus" />
+  <ui-button label="Grand" icon="plus" size="large" />
+</div>
+
+<h3>Contenu projeté</h3>
+<div class="demo-row">
+  <ui-button icon="arrow-right" iconPos="right" variant="outlined" (click)="theme.toggleDarkMode()">
+    {{ theme.isDark() ? 'Mode clair' : 'Mode sombre' }}
   </ui-button>
-
 </div>
 
 <h2>Palettes</h2>

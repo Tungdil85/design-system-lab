@@ -5,8 +5,14 @@
   [disabled]="disabled() || loading()"
   [attr.aria-busy]="loading() || null"
 >
+  <!-- Le spinner REMPLACE l'icône pendant le chargement. -->
   @if (loading()) {
     <span class="ui-button-spinner" aria-hidden="true"></span>
+  } @else if (iconPath(); as path) {
+    <!-- Décorative : le libellé porte le sens. `d` est un attribut SVG, d'où [attr.d]. -->
+    <svg [class]="iconClass()" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path [attr.d]="path" />
+    </svg>
   }
-  <ng-content>{{label()}}</ng-content>
+  <ng-content>{{ label() }}</ng-content>
 </button>

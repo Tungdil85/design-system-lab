@@ -7,4 +7,11 @@ export { provideDsl } from './lib/theme/provide-dsl';
 export { DslTheme } from './lib/theme/dsl-theme';
 
 // Composants
-export { Button, type ButtonSeverity } from './lib/button/button';
+export {
+  Button,
+  type ButtonSeverity,
+  type ButtonVariant,
+  type ButtonSize,
+  type ButtonIconPos,
+} from './lib/button/button';
+export { type IconName } from './lib/icons/icons';
