@@ -36,7 +36,7 @@ Pour guider, s'appuyer sur la doc Optimus (theming/styled, page de chaque compos
 
 ## Suivi
 
-Étape en cours : **2** — `ui-button` fini (severity, variant, size, disabled/loading, icon/iconPos, `[dt]` via `componentTokens`), `ui-message` fini (severity info/success/warn/error + role status/alert, variant outlined/simple, size, icon, `[dt]`, palette amber). Écrits par Claude à la demande ; 315 tests ui. Suite : page `/components` ou étape 3.
+Étape en cours : **3** (`uiInputText` + `ui-floatlabel` ⭐) — pas encore commencée. Étape 2 terminée : `ui-button` (severity, variant, size, disabled/loading, icon/iconPos, type, ariaLabel, `[dt]` via `componentTokens`), `ui-message` (severity + role status/alert, variant outlined/simple, size, icon, `[dt]`, palette amber), page `/components` + nav. Majoritairement écrit par Claude à la demande ; 319 tests ui. Commande de génération : `nx g @nx/angular:component … --selector=ui-xxx --export=false` (PAS `--type=none`, ça devient un suffixe).
 Phase 1 (1A→1D) terminée et commitée : moteur, `provideDsl`, `DslTheme`, `base.scss`, `getPalette`/`getSurfacePalette` (69 tests),
 page `/theme` (sélecteurs primaire/surface, dark mode, grille palettes + tokens via `computed` + `$dt`).
 Écrit par Claude à la demande : `$dt`, dark mode, `updatePreset`, `updateSurfacePalette`, tests DslTheme, grille de `/theme`.

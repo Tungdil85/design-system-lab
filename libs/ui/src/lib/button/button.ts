@@ -8,6 +8,7 @@ export type ButtonSeverity = 'primary' | 'secondary' | 'success' | 'danger';
 export type ButtonVariant = 'outlined' | 'text';
 export type ButtonSize = 'small' | 'large';
 export type ButtonIconPos = 'left' | 'right';
+export type ButtonType = 'button' | 'submit' | 'reset';
 
 const SIZE_CLASS: Record<ButtonSize, string> = { small: 'sm', large: 'lg' };
 
@@ -30,6 +31,8 @@ export class Button {
   readonly iconPos = input<ButtonIconPos>('left');
   /** Surcharge des tokens `components.button` pour cette instance : `[dt]="{ borderRadius: '9999px' }"`. */
   readonly dt = input<ComponentTokens>();
+  readonly type = input<ButtonType>('button');
+  readonly ariaLabel = input<string | undefined>();
 
   private readonly prefix = inject(DSL_CONFIG, { optional: true })?.theme.options?.prefix ?? 'dsl';
 

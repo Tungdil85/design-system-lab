@@ -19,52 +19,6 @@
   </select>
 </section>
 
-<h2>Composants</h2>
-<h3>Icônes</h3>
-<div class="demo-row">
-  <ui-button label="Précédent" icon="arrow-left" severity="secondary" />
-  <ui-button label="Suivant" icon="arrow-right" iconPos="right" />
-  <ui-button label="Ajouter" icon="plus" variant="outlined" />
-  <ui-button label="Valider" icon="check" severity="success"  />
-  <ui-button label="Supprimer" icon="times" severity="danger" variant="text" />
-  <ui-button label="Envoi…" icon="check" loading />
-</div>
-
-<h3>Tailles</h3>
-<div class="demo-row">
-  <ui-button label="Petit" icon="plus" size="small" />
-  <ui-button label="Normal" icon="plus" />
-  <ui-button label="Grand" icon="plus" size="large" />
-</div>
-
-<h3>Surcharge d'une instance ([dt])</h3>
-<div class="demo-row">
-  <ui-button label="Normal" icon="check" severity="secondary" [dt]="{ secondary: { background: 'yellow', borderColor: 'yellow' } }"  />
-  <ui-button
-    label="Pilule violette"
-    icon="check"
-    [dt]="{ borderRadius: '9999px', paddingX: '1.5rem', primary: { background: '{violet.500}', hoverBackground: '{violet.600}', borderColor: '{violet.500}' } }"
-  />
-</div>
-
-<h3>Contenu projeté</h3>
-<div class="demo-row">
-  <ui-button icon="arrow-right" iconPos="right" variant="outlined" (click)="theme.toggleDarkMode()">
-    {{ theme.isDark() ? 'Mode clair' : 'Mode sombre' }}
-  </ui-button>
-</div>
-
-<h3>Message</h3>
-<div class="demo-stack">
-  <ui-message text="Votre profil est en cours de création." />
-  <ui-message severity="success" icon="check" text="Profil enregistré." />
-  <ui-message severity="warn" text="Votre session expire dans 5 minutes." />
-  <ui-message severity="error" icon="times"><strong>Mot de passe</strong> trop court (8 caractères minimum).</ui-message>
-  <ui-message severity="info" variant="outlined" text="Variante outlined." />
-  <ui-message severity="error" variant="simple" size="small" text="Variante simple, petite : l'erreur sous un champ." />
-  <ui-message severity="success" size="large" text="Taille large." />
-</div>
-
 <h2>Palettes</h2>
 <div class="palettes" role="table" aria-label="Palettes de couleurs">
   <div role="row" class="palette-row">

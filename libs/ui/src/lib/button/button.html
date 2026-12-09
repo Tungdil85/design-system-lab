@@ -1,9 +1,10 @@
 <!-- aria-busy : `true` pendant le chargement, `null` sinon (null = attribut ABSENT, pas aria-busy="false"). -->
 <button
-  type="button"
   [class]="classes()"
   [disabled]="disabled() || loading()"
   [attr.aria-busy]="loading() || null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.type]="type()"
 >
   <!-- Le spinner REMPLACE l'icône pendant le chargement. -->
   @if (loading()) {

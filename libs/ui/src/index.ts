@@ -13,6 +13,7 @@ export {
   type ButtonVariant,
   type ButtonSize,
   type ButtonIconPos,
+  type ButtonType,
 } from './lib/button/button';
 export {
   Message,

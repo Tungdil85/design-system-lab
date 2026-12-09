@@ -248,6 +248,31 @@ describe('Button', () => {
     });
   });
 
+  describe('type', () => {
+    it.each(['submit', 'reset'])('transmet type="%s" au <button> natif', async (type) => {
+      fixture.componentRef.setInput('type', type);
+      await fixture.whenStable();
+
+      expect(innerButton(fixture).type).toBe(type);
+    });
+  });
+
+  // Le focus est sur le <button> INTERNE : c'est lui qui doit porter le nom accessible, pas <ui-button>.
+  describe('ariaLabel', () => {
+    it("n'ajoute pas d'aria-label par défaut", () => {
+      expect(innerButton(fixture).hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('donne un nom accessible à un bouton icône seule', async () => {
+      fixture.componentRef.setInput('icon', 'times');
+      fixture.componentRef.setInput('ariaLabel', 'Fermer');
+      await fixture.whenStable();
+
+      expect(innerButton(fixture).getAttribute('aria-label')).toBe('Fermer');
+      expect(innerButton(fixture).textContent?.trim()).toBe('');
+    });
+  });
+
   describe('dt (surcharge des tokens pour cette instance)', () => {
     const host = (): HTMLElement => fixture.nativeElement;
 
@@ -339,5 +364,33 @@ describe('Button — attributs booléens (booleanAttribute)', () => {
 
   it('`disabled="false"` (la chaîne) laisse aussi le bouton actif', () => {
     expect(buttonIn('string-false').disabled).toBe(false);
+  });
+});
+
+// type="submit" doit VRAIMENT soumettre le formulaire parent (cas du « Suivant » du wizard).
+@Component({
+  imports: [Button],
+  template: `
+    <form (submit)="$event.preventDefault(); submitted = submitted + 1">
+      <ui-button #submit type="submit" label="Envoyer" />
+      <ui-button #plain label="Annuler" />
+    </form>
+  `,
+})
+class FormHost {
+  submitted = 0;
+}
+
+describe('Button — dans un formulaire', () => {
+  it('type="submit" soumet le formulaire, le type par défaut non', async () => {
+    const fixture = TestBed.createComponent(FormHost);
+    await fixture.whenStable();
+    const [submit, plain] = fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>;
+
+    plain.click();
+    expect(fixture.componentInstance.submitted).toBe(0);
+
+    submit.click();
+    expect(fixture.componentInstance.submitted).toBe(1);
   });
 });

@@ -1,0 +1,38 @@
+// Uniquement des var(--dsl-…) : la page suit le preset et le dark mode.
+:host {
+  display: block;
+  padding: 1.5rem;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+section {
+  margin-block-end: 2.5rem;
+}
+
+.hint {
+  color: var(--dsl-text-muted-color);
+}
+
+.demo-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.demo-stack {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 40rem;
+}

@@ -1,0 +1,123 @@
+<header class="page-header">
+  <h1>Composants</h1>
+  <ui-button
+    variant="outlined"
+    severity="secondary"
+    (click)="theme.toggleDarkMode()"
+    [label]="theme.isDark() ? 'Mode clair' : 'Mode sombre'"
+  />
+</header>
+
+<!-- ================================================================ BUTTON -->
+<section aria-labelledby="button-title">
+  <h2 id="button-title">Button</h2>
+
+  <h3>Severity × variant</h3>
+  <div class="demo-grid">
+    @for (severity of buttonSeverities; track severity) {
+      <div class="demo-row">
+        <ui-button [severity]="severity" [label]="severity" />
+        <ui-button [severity]="severity" variant="outlined" [label]="severity + ' outlined'" />
+        <ui-button [severity]="severity" variant="text" [label]="severity + ' text'" />
+      </div>
+    }
+  </div>
+
+  <h3>Tailles</h3>
+  <div class="demo-row">
+    <ui-button label="Petit" icon="plus" size="small" />
+    <ui-button label="Normal" icon="plus" />
+    <ui-button label="Grand" icon="plus" size="large" />
+  </div>
+
+  <h3>Icônes</h3>
+  <div class="demo-row">
+    <ui-button label="Précédent" icon="arrow-left" severity="secondary" />
+    <ui-button label="Suivant" icon="arrow-right" iconPos="right" />
+    <ui-button label="Ajouter" icon="plus" variant="outlined" />
+    <ui-button label="Valider" icon="check" severity="success" />
+    <ui-button label="Supprimer" icon="times" severity="danger" variant="text" />
+  </div>
+
+  <h3>Icône seule</h3>
+  <p class="hint">
+    Sans texte, il faut un nom accessible : <code>ariaLabel="Fermer"</code> (et pas <code>aria-label</code>, qui resterait
+    sur &lt;ui-button&gt; au lieu du &lt;button&gt; qui a le focus).
+  </p>
+  <div class="demo-row">
+    <ui-button icon="times" ariaLabel="Fermer" severity="secondary" variant="text" />
+    <ui-button icon="plus" ariaLabel="Ajouter" />
+  </div>
+
+  <h3>Disabled et loading</h3>
+  <div class="demo-row">
+    <ui-button label="Désactivé" disabled />
+    <ui-button label="Chargement" loading />
+    <ui-button label="Enregistrer" icon="check" [loading]="saving()" (click)="save()" />
+  </div>
+
+  <h3>Dans un formulaire (type)</h3>
+  <form class="demo-row" (submit)="onSubmit($event)">
+    <ui-button type="submit" label="Envoyer" />
+    <ui-button label="Ne soumet pas" variant="outlined" />
+    <span role="status">Soumissions : {{ submits() }}</span>
+  </form>
+
+  <h3>Contenu projeté</h3>
+  <div class="demo-row">
+    <ui-button severity="secondary"><strong>Gras</strong>&nbsp;projeté</ui-button>
+  </div>
+
+  <h3>Surcharge d'une instance ([dt])</h3>
+  <div class="demo-row">
+    <ui-button label="Normal" icon="check" />
+    <ui-button
+      label="Pilule violette"
+      icon="check"
+      [dt]="{
+        borderRadius: '9999px',
+        paddingX: '1.5rem',
+        primary: { background: '{violet.500}', hoverBackground: '{violet.600}', borderColor: '{violet.500}' },
+      }"
+    />
+    <ui-button
+      label="Secondary ambre"
+      severity="secondary"
+      [dt]="{ secondary: { background: '{amber.400}', hoverBackground: '{amber.300}', borderColor: '{amber.400}', color: '{amber.950}' } }"
+    />
+  </div>
+</section>
+
+<!-- ================================================================ MESSAGE -->
+<section aria-labelledby="message-title">
+  <h2 id="message-title">Message</h2>
+
+  <h3>Severity</h3>
+  <div class="demo-stack">
+    @for (severity of messageSeverities; track severity) {
+      <ui-message [severity]="severity" [text]="'Message ' + severity" />
+    }
+  </div>
+
+  <h3>Variantes</h3>
+  <div class="demo-stack">
+    @for (severity of messageSeverities; track severity) {
+      <ui-message [severity]="severity" variant="outlined" [text]="severity + ' outlined'" />
+    }
+    @for (severity of messageSeverities; track severity) {
+      <ui-message [severity]="severity" variant="simple" [text]="severity + ' simple (ex. sous un champ)'" />
+    }
+  </div>
+
+  <h3>Tailles et icônes</h3>
+  <div class="demo-stack">
+    <ui-message severity="success" icon="check" size="small" text="Petit, avec icône." />
+    <ui-message severity="success" icon="check" text="Normal, avec icône." />
+    <ui-message severity="success" icon="check" size="large" text="Grand, avec icône." />
+  </div>
+
+  <h3>Contenu projeté</h3>
+  <div class="demo-stack">
+    <ui-message severity="error" icon="times"><strong>Mot de passe</strong> trop court (8 caractères minimum).</ui-message>
+  </div>
+</section>

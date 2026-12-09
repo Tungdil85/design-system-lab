@@ -1,5 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
-import { DslTheme, PALETTE_SHADES, getPalette, getSurfacePalette, Button, Message } from '@dsl/ui';
+import { DslTheme, PALETTE_SHADES, getPalette, getSurfacePalette } from '@dsl/ui';
 
 /** Les tokens sémantiques montrés dans le tableau (ceux qui changent entre light et dark). */
 const SEMANTIC_TOKENS = [
@@ -20,7 +20,7 @@ const SEMANTIC_TOKENS = [
 
 @Component({
   selector: 'app-theme',
-  imports: [Button, Message],
+  imports: [],
   templateUrl: './theme.html',
   styleUrl: './theme.scss',
 })

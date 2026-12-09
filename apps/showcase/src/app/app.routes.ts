@@ -6,4 +6,8 @@ export const appRoutes: Route[] = [
     path: 'theme',
     loadComponent: () => import('./pages/theme/theme').then((m) => m.Theme),
   },
+  {
+    path: 'components',
+    loadComponent: () => import('./pages/components/components').then((m) => m.Components),
+  },
 ];
