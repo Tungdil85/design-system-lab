@@ -54,6 +54,17 @@
   </ui-button>
 </div>
 
+<h3>Message</h3>
+<div class="demo-stack">
+  <ui-message text="Votre profil est en cours de création." />
+  <ui-message severity="success" icon="check" text="Profil enregistré." />
+  <ui-message severity="warn" text="Votre session expire dans 5 minutes." />
+  <ui-message severity="error" icon="times"><strong>Mot de passe</strong> trop court (8 caractères minimum).</ui-message>
+  <ui-message severity="info" variant="outlined" text="Variante outlined." />
+  <ui-message severity="error" variant="simple" size="small" text="Variante simple, petite : l'erreur sous un champ." />
+  <ui-message severity="success" size="large" text="Taille large." />
+</div>
+
 <h2>Palettes</h2>
 <div class="palettes" role="table" aria-label="Palettes de couleurs">
   <div role="row" class="palette-row">

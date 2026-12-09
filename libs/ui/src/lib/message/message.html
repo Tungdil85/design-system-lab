@@ -1,0 +1,12 @@
+<!-- role alert / status : le lecteur d'écran annonce le message quand il apparaît (voir message.ts). -->
+<div [class]="classes()" [attr.role]="role()">
+  @if (iconPath(); as path) {
+    <!-- Décorative : le texte porte le sens. -->
+    <svg class="ui-message-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path [attr.d]="path" />
+    </svg>
+  }
+  <div class="ui-message-text">
+    <ng-content>{{ text() }}</ng-content>
+  </div>
+</div>

@@ -14,4 +14,10 @@ export {
   type ButtonSize,
   type ButtonIconPos,
 } from './lib/button/button';
+export {
+  Message,
+  type MessageSeverity,
+  type MessageVariant,
+  type MessageSize,
+} from './lib/message/message';
 export { type IconName } from './lib/icons/icons';

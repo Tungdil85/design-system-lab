@@ -1,0 +1,68 @@
+// Aucune couleur ni taille en dur : tout vient des tokens `components.message` du preset (--dsl-message-*).
+
+// Un message occupe toute la largeur disponible, comme un bloc de texte.
+:host {
+  display: block;
+}
+
+// --- La forme : commune à toutes les severities ---------------------------------
+.ui-message {
+  display: flex;
+  align-items: flex-start; // icône alignée sur la 1re ligne si le texte passe sur plusieurs lignes
+  gap: var(--dsl-message-gap);
+  padding: var(--dsl-message-padding-y) var(--dsl-message-padding-x);
+  border: 1px solid transparent;
+  border-radius: var(--dsl-message-border-radius);
+  font-size: var(--dsl-message-font-size);
+  font-weight: var(--dsl-message-font-weight);
+  line-height: 1.5;
+}
+
+.ui-message-text {
+  flex: 1;
+  min-width: 0; // laisse le texte passer à la ligne au lieu de déborder
+}
+
+// En `em` : suit la taille de police (donc `size`). La hauteur d'une ligne = 1.5em → on centre l'icône dessus.
+.ui-message-icon {
+  width: 1.125em;
+  height: 1.125em;
+  margin-block: 0.1875em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// --- Tailles ---------------------------------------------------------------------
+@each $size in sm, lg {
+  .ui-message-#{$size} {
+    padding: var(--dsl-message-#{$size}-padding-y) var(--dsl-message-#{$size}-padding-x);
+    font-size: var(--dsl-message-#{$size}-font-size);
+  }
+}
+
+// --- Severities × variantes --------------------------------------------------------
+@each $severity in info, success, warn, error {
+  .ui-message-#{$severity} {
+    background: var(--dsl-message-#{$severity}-background);
+    border-color: var(--dsl-message-#{$severity}-border-color);
+    color: var(--dsl-message-#{$severity}-color);
+
+    &.ui-message-outlined {
+      background: transparent;
+      border-color: var(--dsl-message-outlined-#{$severity}-border-color);
+      color: var(--dsl-message-outlined-#{$severity}-color);
+    }
+
+    // simple : juste du texte coloré (ex. une erreur sous un champ), sans boîte autour.
+    &.ui-message-simple {
+      background: transparent;
+      border-color: transparent;
+      padding: 0;
+      color: var(--dsl-message-simple-#{$severity}-color);
+    }
+  }
+}

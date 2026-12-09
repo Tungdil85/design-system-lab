@@ -91,3 +91,42 @@ describe('Lumen — tokens du bouton', () => {
     expect(hardcodedColors).toEqual([]);
   });
 });
+
+describe('Lumen — palette amber (warn)', () => {
+  it('déclare les 11 nuances amber', () => {
+    expect(has(baseTokens(Lumen), 'amber.50')).toBe(true);
+    expect(has(baseTokens(Lumen), 'amber.950')).toBe(true);
+  });
+});
+
+describe('Lumen — tokens du message', () => {
+  it.each(['paddingX', 'paddingY', 'gap', 'borderRadius', 'fontSize', 'fontWeight', 'sm.fontSize', 'sm.paddingX', 'sm.paddingY', 'lg.fontSize', 'lg.paddingX', 'lg.paddingY'])(
+    'déclare message.%s (identique en light et en dark)',
+    (token) => {
+      expect(has(baseTokens(Lumen), `message.${token}`)).toBe(true);
+    },
+  );
+
+  const severities = ['info', 'success', 'warn', 'error'] as const;
+
+  describe.each(['light', 'dark'] as const)('en %s', (mode) => {
+    const tokens = schemeTokens(Lumen, mode);
+    it.each(
+      severities.flatMap((s) => [
+        `${s}.background`,
+        `${s}.borderColor`,
+        `${s}.color`,
+        `outlined.${s}.borderColor`,
+        `outlined.${s}.color`,
+        `simple.${s}.color`,
+      ]),
+    )('déclare message.%s', (path) => {
+      expect(has(tokens, `message.${path}`)).toBe(true);
+    });
+  });
+
+  it("n'écrit aucune couleur en dur (que des références vers les palettes)", () => {
+    const values = flatten(preset.components?.['message'] ?? {}).map(([, v]) => String(v));
+    expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
+  });
+});

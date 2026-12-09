@@ -94,6 +94,19 @@ export const Lumen = {
       900: '#1c1917',
       950: '#0c0a09',
     },
+    amber: {
+      50: '#fffbeb',
+      100: '#fef3c7',
+      200: '#fde68a',
+      300: '#fcd34d',
+      400: '#fbbf24',
+      500: '#f59e0b',
+      600: '#d97706',
+      700: '#b45309',
+      800: '#92400e',
+      900: '#78350f',
+      950: '#451a03',
+    },
     borderRadius: {
         none: '0px',
         xs: '2px',
@@ -312,6 +325,58 @@ export const Lumen = {
             secondary: { hoverBackground: '{surface.950}', activeBackground: '{surface.900}', color: '{surface.300}' },
             success: { hoverBackground: '{emerald.950}', activeBackground: '{emerald.900}', color: '{emerald.400}' },
             danger: { hoverBackground: '{red.950}', activeBackground: '{red.900}', color: '{red.400}' },
+          },
+        },
+      },
+    },
+    message: {
+      // la forme, identique en light et en dark
+      paddingX: '0.75rem',
+      paddingY: '0.5rem',
+      gap: '0.5rem',
+      borderRadius: '{borderRadius.md}',
+      fontSize: '1rem',
+      fontWeight: '500',
+      sm: { fontSize: '0.875rem', paddingX: '0.625rem', paddingY: '0.375rem' },
+      lg: { fontSize: '1.125rem', paddingX: '0.875rem', paddingY: '0.625rem' },
+      colorScheme: {
+        // Par défaut : fond teinté très léger, bordure douce, texte foncé (contraste AA sur le fond).
+        // outlined : fond transparent, bordure marquée. simple : ni fond, ni bordure, ni padding.
+        light: {
+          info: { background: '{blue.50}', borderColor: '{blue.200}', color: '{blue.700}' },
+          success: { background: '{emerald.50}', borderColor: '{emerald.200}', color: '{emerald.700}' },
+          warn: { background: '{amber.50}', borderColor: '{amber.200}', color: '{amber.700}' },
+          error: { background: '{red.50}', borderColor: '{red.200}', color: '{red.700}' },
+          outlined: {
+            info: { borderColor: '{blue.600}', color: '{blue.700}' },
+            success: { borderColor: '{emerald.600}', color: '{emerald.700}' },
+            warn: { borderColor: '{amber.600}', color: '{amber.700}' },
+            error: { borderColor: '{red.600}', color: '{red.700}' },
+          },
+          simple: {
+            info: { color: '{blue.700}' },
+            success: { color: '{emerald.700}' },
+            warn: { color: '{amber.700}' },
+            error: { color: '{red.700}' },
+          },
+        },
+        // En dark, les nuances s'inversent : fond très foncé (950), texte clair (300).
+        dark: {
+          info: { background: '{blue.950}', borderColor: '{blue.800}', color: '{blue.300}' },
+          success: { background: '{emerald.950}', borderColor: '{emerald.800}', color: '{emerald.300}' },
+          warn: { background: '{amber.950}', borderColor: '{amber.800}', color: '{amber.300}' },
+          error: { background: '{red.950}', borderColor: '{red.800}', color: '{red.300}' },
+          outlined: {
+            info: { borderColor: '{blue.400}', color: '{blue.300}' },
+            success: { borderColor: '{emerald.400}', color: '{emerald.300}' },
+            warn: { borderColor: '{amber.400}', color: '{amber.300}' },
+            error: { borderColor: '{red.400}', color: '{red.300}' },
+          },
+          simple: {
+            info: { color: '{blue.300}' },
+            success: { color: '{emerald.300}' },
+            warn: { color: '{amber.300}' },
+            error: { color: '{red.300}' },
           },
         },
       },
