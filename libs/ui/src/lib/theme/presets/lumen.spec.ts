@@ -149,3 +149,28 @@ describe('Lumen — couleurs du label flottant (formField)', () => {
     });
   });
 });
+
+// Étape 4.1 : les tokens de ui-checkbox. Ils pointent vers des tokens sémantiques (formField.*, primary.*)
+// qui changent DÉJÀ avec le mode : pas besoin de colorScheme ici, light et dark suivent tout seuls.
+describe('Lumen — tokens de la checkbox', () => {
+  it.each([
+    'size',
+    'borderRadius',
+    'iconSize',
+    'background',
+    'borderColor',
+    'hoverBorderColor',
+    'checkedBackground',
+    'checkedBorderColor',
+    'checkedHoverBackground',
+    'iconColor',
+    'invalidBorderColor',
+  ])('déclare checkbox.%s', (token) => {
+    expect(has(baseTokens(Lumen), `checkbox.${token}`)).toBe(true);
+  });
+
+  it("n'écrit aucune couleur en dur", () => {
+    const values = flatten(preset.components?.['checkbox'] ?? {}).map(([, v]) => String(v));
+    expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
+  });
+});

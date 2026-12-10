@@ -240,3 +240,108 @@
     }
   </form>
 </section>
+
+
+<!-- ================================================================ CHECKBOX -->
+<section aria-labelledby="checkbox-title">
+  <h2 id="checkbox-title">Checkbox</h2>
+  <p class="hint">
+    Mode <code>binary</code> : la valeur est un booléen. Le vrai <code>&lt;input type="checkbox"&gt;</code> est invisible
+    au-dessus de la case dessinée : clavier (Espace), label et lecteurs d'écran fonctionnent nativement.
+  </p>
+
+  <form class="demo-form" [formGroup]="consent" (ngSubmit)="onConsent()" novalidate>
+    <div>
+      <div class="demo-check">
+        <ui-checkbox binary inputId="cb-cgu" formControlName="cgu" [invalid]="consent.controls.cgu.invalid && consent.controls.cgu.touched"/>
+        <label for="cb-cgu">J'accepte les conditions générales</label>
+      </div>
+      <ui-field-error id="cb-cgu-error" [control]="consent.controls.cgu" />
+    </div>
+
+    <div class="demo-check">
+      <ui-checkbox binary inputId="cb-news" formControlName="newsletter" />
+      <label for="cb-news">Recevoir la newsletter</label>
+    </div>
+
+    <div class="demo-check" [class.demo-check-disabled]="consent.controls.sms.disabled">
+      <ui-checkbox binary inputId="cb-sms" formControlName="sms" />
+      <label for="cb-sms">
+        Alertes SMS
+        @if (consent.controls.sms.disabled) {
+          (désactivé par <code>control.disable()</code>)
+        } @else {
+          (activé par <code>control.enable()</code>)
+        }
+      </label>
+    </div>
+
+    <div class="demo-row">
+      <ui-button type="submit" label="Valider" icon="check" />
+      <ui-button severity="secondary" variant="outlined" [label]="consent.controls.sms.disabled ? 'Activer les SMS' : 'Désactiver les SMS'" (click)="toggleSms()" />
+    </div>
+
+    <p class="hint">Valeur : <code>{{ consent.getRawValue() | json }}</code></p>
+
+    @if (consentDone()) {
+      <ui-message severity="success" icon="check" text="Préférences enregistrées." />
+    }
+  </form>
+
+  <div class="demo-row">
+    <div class="demo-check">
+      <ui-checkbox binary inputId="cb-off" disabled />
+      <label for="cb-off">Input <code>disabled</code></label>
+    </div>
+    <div class="demo-check">
+      <ui-checkbox binary inputId="cb-bad" invalid />
+      <label for="cb-bad">Input <code>invalid</code></label>
+    </div>
+  </div>
+
+  <h3>Mode groupe : <code>value</code> → tableau</h3>
+  <p class="hint">
+    Sans <code>binary</code>, chaque case a une <code>value</code> et toutes partagent le même contrôle, qui contient
+    le tableau des valeurs cochées. Règle métier de la démo : 2 ateliers maximum (un 3e choix est annulé aussitôt).
+  </p>
+  <fieldset class="demo-fieldset">
+    <legend>Ateliers</legend>
+    @for (workshop of workshops; track workshop.value) {
+      <div class="demo-check">
+        <ui-checkbox [value]="workshop.value" [inputId]="'ws-' + workshop.value" [formControl]="workshopsControl" />
+        <label [for]="'ws-' + workshop.value">{{ workshop.label }}</label>
+      </div>
+    }
+  </fieldset>
+  <div class="demo-row">
+    <ui-button severity="secondary" variant="outlined" size="small" label="Tout décocher" (click)="workshopsControl.setValue([])" />
+    <ui-button severity="secondary" variant="outlined" size="small" label="reset() → null" (click)="workshopsControl.reset()" />
+  </div>
+  <p class="hint">Valeur : <code>{{ workshopsControl.value | json }}</code></p>
+
+  <h3>Valeurs non booléennes : <code>trueValue</code> / <code>falseValue</code></h3>
+  <p class="hint">
+    La case est cochée si et seulement si <code>valeur === trueValue</code>, et un clic émet <code>trueValue</code> ou
+    <code>falseValue</code> : le formulaire garde le format de l'API (<code>'Y'</code>/<code>'N'</code>,
+    <code>1</code>/<code>0</code>…). Choisir une valeur, puis cliquer les cases.
+  </p>
+  <div class="demo-row">
+    @for (sample of anyValueSamples; track $index) {
+      <ui-button severity="secondary" variant="outlined" size="small" [label]="sample | json" (click)="setAllSamples(sample)" />
+    }
+  </div>
+  <div class="demo-grid demo-any">
+    <div class="demo-check">
+      <ui-checkbox binary inputId="cb-bool" [formControl]="boolValue" />
+      <label for="cb-bool">Par défaut (<code>true</code> / <code>false</code>) : <code>{{ boolValue.value | json }}</code></label>
+    </div>
+    <div class="demo-check">
+      <ui-checkbox binary inputId="cb-yn" trueValue="Y" falseValue="N" [formControl]="ynValue" />
+      <label for="cb-yn"><code>trueValue="Y" falseValue="N"</code> : <code>{{ ynValue.value | json }}</code></label>
+    </div>
+    <div class="demo-check">
+      <ui-checkbox binary inputId="cb-num" [trueValue]="1" [falseValue]="0" [formControl]="numValue" />
+      <label for="cb-num"><code>[trueValue]="1" [falseValue]="0"</code> : <code>{{ numValue.value | json }}</code></label>
+    </div>
+  </div>
+</section>

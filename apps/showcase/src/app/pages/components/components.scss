@@ -74,3 +74,38 @@ section {
     justify-self: start;
   }
 }
+
+// Checkbox + son label sur une ligne, label cliquable.
+.demo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    cursor: pointer;
+  }
+}
+
+// Le DS ne peut pas styler un <label> externe : c'est à la page de le griser quand la case est désactivée.
+.demo-check-disabled label {
+  color: var(--dsl-text-muted-color);
+  cursor: not-allowed;
+}
+
+.demo-any {
+  margin-block-start: 0.75rem;
+}
+
+.demo-fieldset {
+  display: grid;
+  gap: 0.5rem;
+  max-inline-size: 24rem;
+  margin: 0 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dsl-content-border-color);
+  border-radius: var(--dsl-border-radius-md);
+
+  legend {
+    padding-inline: 0.25rem;
+  }
+}

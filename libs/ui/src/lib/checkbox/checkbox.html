@@ -1,0 +1,13 @@
+
+<input type="checkbox" [attr.id]="inputId() || null" [checked]="checked()" [disabled]="computedDisabled()" 
+        [attr.aria-invalid]="invalid() || null" (change)="toggle($event)" 
+        (blur)="onTouched()" 
+class="ui-checkbox-input">
+
+<span class="ui-checkbox-box" aria-hidden="true">
+  @if (checked()) {
+    <svg class="ui-checkbox-icon" viewBox="0 0 24 24" focusable="false">
+      <path [attr.d]="checkIcon" />
+    </svg>
+  }
+</span>

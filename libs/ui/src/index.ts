@@ -33,3 +33,4 @@ export {
   type ErrorMessages,
   type ErrorMessageFn,
 } from './lib/field-error/error-messages';
+export { Checkbox } from './lib/checkbox/checkbox';

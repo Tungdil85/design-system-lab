@@ -391,5 +391,19 @@ export const Lumen = {
         },
       },
     },
+    checkbox: {
+      // Pas de colorScheme : tout pointe vers des tokens sémantiques qui changent déjà avec le mode.
+      size: '1.25rem',
+      borderRadius: '{borderRadius.sm}',
+      iconSize: '0.875rem',
+      background: '{formField.background}',
+      borderColor: '{formField.borderColor}',
+      hoverBorderColor: '{formField.hoverBorderColor}',
+      checkedBackground: '{primary.color}',
+      checkedBorderColor: '{primary.color}',
+      checkedHoverBackground: '{primary.hoverColor}',
+      iconColor: '{primary.contrastColor}',
+      invalidBorderColor: '{formField.invalidBorderColor}',
+    },
   }
 } satisfies Preset;
