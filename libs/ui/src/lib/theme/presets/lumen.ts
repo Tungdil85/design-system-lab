@@ -161,6 +161,10 @@ export const Lumen = {
       paddingX: '0.75rem',
       paddingY: '0.5rem',
       borderRadius: '{borderRadius.md}',
+      fontSize: '1rem',
+      // Tailles partagées par TOUS les champs (inputtext, select…) : d'où le niveau sémantique.
+      sm: { fontSize: '0.875rem', paddingX: '0.625rem', paddingY: '0.375rem' },
+      lg: { fontSize: '1.125rem', paddingX: '0.875rem', paddingY: '0.625rem' },
     },
 
     // --- Couleurs qui changent selon le thème --------------------------------
@@ -193,6 +197,9 @@ export const Lumen = {
           invalidBorderColor: '{red.400}',
           color: '{surface.700}',
           placeholderColor: '{surface.500}',
+          floatLabelColor: '{surface.500}',
+          floatLabelFocusColor: '{primary.color}',
+          floatLabelInvalidColor: '{red.600}',
         },
       },
       dark: {
@@ -223,6 +230,9 @@ export const Lumen = {
           invalidBorderColor: '{red.300}',
           color: '{surface.0}',
           placeholderColor: '{surface.400}',
+          floatLabelColor: '{surface.400}',
+          floatLabelFocusColor: '{primary.color}',
+          floatLabelInvalidColor: '{red.300}',
         },
       },
     },

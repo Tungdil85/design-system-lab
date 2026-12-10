@@ -1,0 +1,60 @@
+// Styles de la directive input[uiInputText].
+// Une directive n'a PAS de styleUrl (pas de template, pas d'encapsulation) : son CSS est global,
+// chargé par base.scss. On le préfixe donc soigneusement (.ui-inputtext) et on le range dans @layer dsl.
+
+@layer dsl {
+  .ui-inputtext {
+    font: inherit; // un <input> n'hérite pas de la police de la page par défaut
+    font-size: var(--dsl-form-field-font-size);
+    line-height: 1.5;
+    padding: var(--dsl-form-field-padding-y) var(--dsl-form-field-padding-x);
+    background: var(--dsl-form-field-background);
+    color: var(--dsl-form-field-color);
+    border: 1px solid var(--dsl-form-field-border-color);
+    border-radius: var(--dsl-form-field-border-radius);
+    appearance: none; // retire le style natif (ombre intérieure sur Safari iOS)
+    transition:
+      background-color var(--dsl-transition-duration),
+      border-color var(--dsl-transition-duration),
+      color var(--dsl-transition-duration);
+
+    &::placeholder {
+      color: var(--dsl-form-field-placeholder-color);
+      opacity: 1; // Firefox atténue le placeholder par défaut
+    }
+
+    &:enabled:hover {
+      border-color: var(--dsl-form-field-hover-border-color);
+    }
+
+    // La bordure prend la couleur du focus ; l'anneau :focus-visible vient déjà de base.scss.
+    &:enabled:focus {
+      border-color: var(--dsl-form-field-focus-border-color);
+    }
+
+    &:disabled {
+      opacity: var(--dsl-disabled-opacity);
+      cursor: not-allowed;
+    }
+
+    // invalid passe AVANT :hover/:focus dans le temps mais doit gagner : on le rend plus spécifique.
+    &.ui-invalid,
+    &.ui-invalid:enabled:hover,
+    &.ui-invalid:enabled:focus {
+      border-color: var(--dsl-form-field-invalid-border-color);
+    }
+  }
+
+  // --- Tailles ---------------------------------------------------------------
+  @each $size in sm, lg {
+    .ui-inputtext-#{$size} {
+      padding: var(--dsl-form-field-#{$size}-padding-y) var(--dsl-form-field-#{$size}-padding-x);
+      font-size: var(--dsl-form-field-#{$size}-font-size);
+    }
+  }
+
+  // --- Pleine largeur ----------------------------------------------------------
+  .ui-inputtext-fluid {
+    width: 100%;
+  }
+}

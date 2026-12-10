@@ -130,3 +130,22 @@ describe('Lumen — tokens du message', () => {
     expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
   });
 });
+
+// Étape 3, mini-étape 2 : les tailles des champs (sémantique, partagées par tous les champs du DS).
+describe('Lumen — tailles des champs (formField)', () => {
+  it.each(['fontSize', 'sm.fontSize', 'sm.paddingX', 'sm.paddingY', 'lg.fontSize', 'lg.paddingX', 'lg.paddingY'])(
+    'déclare formField.%s',
+    (token) => {
+      expect(has(baseTokens(Lumen), `formField.${token}`)).toBe(true);
+    },
+  );
+});
+
+// Étape 3, mini-étape 4 : les couleurs du label flottant (sémantique : un label de champ, pas un composant).
+describe('Lumen — couleurs du label flottant (formField)', () => {
+  describe.each(['light', 'dark'] as const)('en %s', (mode) => {
+    it.each(['floatLabelColor', 'floatLabelFocusColor', 'floatLabelInvalidColor'])('déclare formField.%s', (token) => {
+      expect(has(schemeTokens(Lumen, mode), `formField.${token}`)).toBe(true);
+    });
+  });
+});

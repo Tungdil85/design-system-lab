@@ -121,3 +121,81 @@
     <ui-message severity="error" icon="times"><strong>Mot de passe</strong> trop court (8 caractères minimum).</ui-message>
   </div>
 </section>
+
+<!-- ================================================================ INPUTTEXT -->
+<section aria-labelledby="inputtext-title">
+  <h2 id="inputtext-title">InputText</h2>
+  <p class="hint">
+    Une directive sur le vrai <code>&lt;input&gt;</code> : <code>type</code>, <code>autocomplete</code>,
+    <code>formControl</code>… restent natifs.
+  </p>
+
+  <div class="demo-fields">
+    <label for="demo-name">Nom</label>
+    <input uiInputText id="demo-name" placeholder="Ada Lovelace" autocomplete="name" />
+
+    <label for="demo-email">Email (pré-rempli)</label>
+    <input uiInputText id="demo-email" type="email" value="ada@example.com" autocomplete="email" />
+
+    <label for="demo-disabled">Désactivé</label>
+    <input uiInputText id="demo-disabled" placeholder="Non modifiable" disabled />
+  </div>
+
+  <h3>Tailles et options</h3>
+  <div class="demo-fields">
+    <label for="demo-sm">Petit (uiSize="small")</label>
+    <input uiInputText id="demo-sm" uiSize="small" placeholder="Petit" />
+
+    <label for="demo-lg">Grand (uiSize="large")</label>
+    <input uiInputText id="demo-lg" uiSize="large" placeholder="Grand" />
+
+    <label for="demo-invalid">Invalide forcé (invalid)</label>
+    <input uiInputText id="demo-invalid" invalid value="valeur refusée" />
+  </div>
+  <div class="demo-fields demo-fields-wide">
+    <label for="demo-fluid">Pleine largeur (fluid)</label>
+    <input uiInputText id="demo-fluid" fluid placeholder="Je prends toute la place" />
+  </div>
+
+  <h3>Rouge automatique (formControl)</h3>
+  <p class="hint">Requis + format email. Rouge seulement après être sorti du champ (touched).</p>
+  <div class="demo-fields">
+    <label for="demo-auto">Email</label>
+    <input uiInputText id="demo-auto" type="email" [formControl]="email" />
+    <ui-button label="Valider" size="small" (click)="email.markAsTouched()" />
+  </div>
+</section>
+
+<!-- ================================================================ FLOATLABEL -->
+<section aria-labelledby="floatlabel-title">
+  <h2 id="floatlabel-title">FloatLabel</h2>
+  <p class="hint">
+    Le label flotte au focus ou quand le champ est rempli, en CSS pur. L'input porte <code>placeholder=" "</code>
+    (un espace) : sans placeholder, <code>:placeholder-shown</code> ne peut pas savoir si le champ est vide.
+  </p>
+
+  @for (variant of floatLabelVariants; track variant) {
+    <h3>variant="{{ variant }}"</h3>
+    <div class="demo-floatlabels">
+      <ui-floatlabel [variant]="variant">
+        <input uiInputText fluid [id]="'fl-name-' + variant" placeholder=" " autocomplete="name" />
+        <label [for]="'fl-name-' + variant">Nom</label>
+      </ui-floatlabel>
+
+      <ui-floatlabel [variant]="variant">
+        <input uiInputText fluid [id]="'fl-email-' + variant" type="email" placeholder=" " [formControl]="flEmail" />
+        <label [for]="'fl-email-' + variant">Email (requis)</label>
+      </ui-floatlabel>
+
+      <ui-floatlabel [variant]="variant">
+        <input uiInputText fluid [id]="'fl-city-' + variant" placeholder=" " [formControl]="flCity" />
+        <label [for]="'fl-city-' + variant">Ville (pré-remplie)</label>
+      </ui-floatlabel>
+    </div>
+  }
+
+  <div class="demo-row">
+    <ui-button label="Toucher l'email" size="small" variant="outlined" (click)="flEmail.markAsTouched()" />
+    <ui-button label="Vider / remplir la ville (setValue)" size="small" variant="outlined" (click)="fillCity()" />
+  </div>
+</section>

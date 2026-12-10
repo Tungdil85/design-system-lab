@@ -6,6 +6,9 @@
 // - Tout est dans @layer dsl : un style de l'app écrit HORS layer gagne toujours, quelle que soit sa
 //   spécificité ou l'ordre des fichiers. L'app peut donc surcharger le DS sans `!important`.
 
+// Styles globaux des directives (pas de styleUrl possible sur une directive).
+@use './inputtext';
+
 @layer dsl {
   // --- Reset minimal -----------------------------------------------------------
   *,

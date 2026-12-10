@@ -36,3 +36,31 @@ section {
   gap: 0.75rem;
   max-inline-size: 40rem;
 }
+
+.demo-fields {
+  display: grid;
+  gap: 0.375rem;
+  max-inline-size: 24rem;
+
+  label:not(:first-child) {
+    margin-block-start: 0.75rem;
+  }
+}
+
+.demo-fields-wide {
+  max-inline-size: 40rem;
+  margin-block-start: 0.75rem;
+}
+
+.demo-fields ui-button {
+  justify-self: start;
+  margin-block-start: 0.5rem;
+}
+
+.demo-floatlabels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1.25rem 1rem;
+  max-inline-size: 48rem;
+  margin-block-end: 1rem;
+}

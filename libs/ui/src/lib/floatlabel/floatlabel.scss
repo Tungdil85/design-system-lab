@@ -1,0 +1,97 @@
+// ui-floatlabel ne fait QUE positionner l'<input> et le <label> projetés : tout le flottement est en CSS.
+//
+// Pourquoi ViewEncapsulation.None (dans floatlabel.ts) ? L'input et le label sont PROJETÉS : ils appartiennent
+// à la vue du parent et portent son attribut _ngcontent, pas le nôtre. Avec l'encapsulation par défaut,
+// `label { … }` deviendrait `label[_ngcontent-floatlabel]` et ne toucherait jamais le label projeté.
+// Sans encapsulation, ce CSS est global : tous les sélecteurs commencent donc par .ui-floatlabel.
+
+@layer dsl {
+  .ui-floatlabel {
+    // Décalage du haut réservé au label : over le pose AU-DESSUS du champ, il faut donc lui laisser la place
+    // dès le départ (sinon la page « saute » quand il flotte). on le pose sur la bordure : rien à réserver.
+    --ui-floatlabel-offset: 0px;
+    --ui-floatlabel-small: 0.75rem; // taille du label une fois flotté
+
+    display: block;
+    position: relative;
+    padding-block-start: var(--ui-floatlabel-offset);
+  }
+
+  .ui-floatlabel-over {
+    --ui-floatlabel-offset: 1.375rem; // 0.75rem × line-height 1.5 + un petit espace
+  }
+
+  // --- Au repos : le label est DANS le champ, comme un placeholder ------------
+  .ui-floatlabel > label {
+    position: absolute;
+    inset-inline-start: var(--dsl-form-field-padding-x);
+    // Centré verticalement sur l'input : le milieu de la zone SOUS le décalage.
+    top: calc(var(--ui-floatlabel-offset) + (100% - var(--ui-floatlabel-offset)) / 2);
+    transform: translateY(-50%);
+    max-inline-size: calc(100% - 2 * var(--dsl-form-field-padding-x));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--dsl-form-field-font-size);
+    line-height: 1.5;
+    color: var(--dsl-form-field-float-label-color);
+    // Le clic traverse le label et tombe sur l'input : il prend le focus comme si on avait cliqué dedans.
+    pointer-events: none;
+    transition-property: top, transform, font-size, color, padding, background-color;
+    transition-duration: var(--dsl-transition-duration);
+  }
+
+  // Le vrai placeholder ne doit pas se superposer au label au repos : visible seulement au focus.
+  .ui-floatlabel input::placeholder {
+    opacity: 0;
+  }
+
+  .ui-floatlabel:focus-within input::placeholder {
+    opacity: 1;
+  }
+
+  // --- Flotté : focus, ou champ rempli (saisie, valeur initiale, patchValue, autofill) ---
+  // :placeholder-shown n'existe QUE si l'input a un placeholder → d'où placeholder=" " (un espace) sur l'input.
+  .ui-floatlabel:focus-within > label,
+  .ui-floatlabel:has(input:not(:placeholder-shown)) > label,
+  .ui-floatlabel:has(input:autofill) > label {
+    font-size: var(--ui-floatlabel-small);
+  }
+
+  // over : au-dessus du champ, aligné sur son bord gauche.
+  .ui-floatlabel-over:focus-within > label,
+  .ui-floatlabel-over:has(input:not(:placeholder-shown)) > label,
+  .ui-floatlabel-over:has(input:autofill) > label {
+    top: 0;
+    inset-inline-start: 0;
+    transform: none;
+  }
+
+  // on : à cheval sur la bordure du haut. Le fond du champ « coupe » la bordure derrière le texte.
+  .ui-floatlabel-on:focus-within > label,
+  .ui-floatlabel-on:has(input:not(:placeholder-shown)) > label,
+  .ui-floatlabel-on:has(input:autofill) > label {
+    top: 0;
+    transform: translateY(-50%);
+    padding-inline: 0.25rem;
+    margin-inline-start: -0.25rem; // compense le padding : le texte reste aligné sur celui de l'input
+    background: var(--dsl-form-field-background);
+    line-height: 1;
+  }
+
+  // --- Couleurs ----------------------------------------------------------------
+  .ui-floatlabel:focus-within > label {
+    color: var(--dsl-form-field-float-label-focus-color);
+  }
+
+  // Après le focus : une erreur reste rouge même quand on est dans le champ.
+  .ui-floatlabel:has(.ui-invalid) > label {
+    color: var(--dsl-form-field-float-label-invalid-color);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ui-floatlabel > label {
+      transition-duration: 0s;
+    }
+  }
+}

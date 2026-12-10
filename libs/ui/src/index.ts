@@ -22,3 +22,5 @@ export {
   type MessageSize,
 } from './lib/message/message';
 export { type IconName } from './lib/icons/icons';
+export { InputText, type InputTextSize } from './lib/inputtext/inputtext';
+export { FloatLabel } from './lib/floatlabel/floatlabel';
