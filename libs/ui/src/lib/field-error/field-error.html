@@ -1,0 +1,4 @@
+<!-- ui-message error a déjà role="alert" : le lecteur d'écran annonce l'erreur quand elle apparaît. -->
+@if (message(); as message) {
+  <ui-message severity="error" variant="simple" size="small" [text]="message" />
+}

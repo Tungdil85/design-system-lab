@@ -1,6 +1,7 @@
 import { DestroyRef, Directive, OnInit, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NgControl } from '@angular/forms';
+import { FormGroupDirective, NgControl, NgForm } from '@angular/forms';
+import { EMPTY, Observable, merge } from 'rxjs';
 
 export type InputTextSize = 'small' | 'large';
 
@@ -30,7 +31,11 @@ export class InputText implements OnInit {
   private readonly ngControl = inject(NgControl, { optional: true, self: true });
   private readonly destroyRef = inject(DestroyRef);
 
-  /** Copie en signal de `control.invalid && control.touched` (un FormControl n'est pas un signal). */
+  /** Le formulaire parent, s'il y en a un : après soumission, on montre les erreurs même sans touched. */
+  private readonly form = inject(FormGroupDirective, { optional: true }) ?? inject(NgForm, { optional: true });
+  private readonly submits: Observable<unknown> = this.form?.ngSubmit ?? EMPTY;
+
+  /** Copie en signal de l'état « à montrer en rouge » du contrôle (un FormControl n'est pas un signal). */
   private readonly controlInvalid = signal(false);
 
   protected readonly isInvalid = computed(() => this.invalid() || this.controlInvalid());
@@ -41,9 +46,10 @@ export class InputText implements OnInit {
     const control = this.ngControl?.control;
     if (!control) return;
 
-    const sync = () => this.controlInvalid.set(control.invalid && control.touched);
+    // Même règle que ui-field-error : rouge si invalide ET (touché OU formulaire soumis).
+    const sync = () => this.controlInvalid.set(control.invalid && (control.touched || !!this.form?.submitted));
     sync();
     // `events` émet à chaque changement de valeur, statut, touched, pristine… (y compris markAllAsTouched()).
-    control.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sync);
+    merge(control.events, this.submits).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sync);
   }
 }

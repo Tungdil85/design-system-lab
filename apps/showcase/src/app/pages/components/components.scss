@@ -64,3 +64,13 @@ section {
   max-inline-size: 48rem;
   margin-block-end: 1rem;
 }
+
+.demo-form {
+  display: grid;
+  gap: 1.25rem;
+  max-inline-size: 24rem;
+
+  ui-button {
+    justify-self: start;
+  }
+}

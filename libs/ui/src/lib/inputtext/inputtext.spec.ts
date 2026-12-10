@@ -149,8 +149,9 @@ describe('InputText — options', () => {
   imports: [InputText, ReactiveFormsModule],
   template: `
     <input uiInputText id="standalone" [formControl]="standalone" />
-    <form [formGroup]="form">
+    <form [formGroup]="form" (ngSubmit)="(null)">
       <input uiInputText id="named" formControlName="email" />
+      <button type="submit">Envoyer</button>
     </form>
     <input uiInputText id="forced" [formControl]="valid" invalid />
   `,
@@ -215,6 +216,14 @@ describe('InputText — état invalid automatique (NgControl)', () => {
     host.form.controls.email.setValue('ada@example.com');
     await fixture.whenStable();
     expect(isRed('named')).toBe(false);
+  });
+
+  it('devient rouge après soumission du formulaire, même jamais touché (comme ui-field-error)', async () => {
+    const { fixture, host, isRed } = await setup();
+    (fixture.nativeElement as HTMLElement).querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(host.form.controls.email.touched).toBe(false);
+    expect(isRed('named')).toBe(true);
   });
 
   it("l'input invalid explicite garde la main, même si le contrôle est valide", async () => {

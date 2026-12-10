@@ -1,10 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button, ButtonSeverity, DslTheme, FloatLabel, InputText, Message, MessageSeverity } from '@dsl/ui';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Button, ButtonSeverity, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity } from '@dsl/ui';
 
 @Component({
   selector: 'app-components',
-  imports: [Button, FloatLabel, InputText, Message, ReactiveFormsModule],
+  imports: [Button, FieldError, FloatLabel, InputText, Message, ReactiveFormsModule],
   templateUrl: './components.html',
   styleUrl: './components.scss',
 })
@@ -31,6 +31,17 @@ export class Components {
   protected fillCity() {
     // patchValue ne déclenche aucun évènement DOM : seul :placeholder-shown peut faire flotter le label.
     this.flCity.setValue(this.flCity.value ? '' : 'Lyon');
+  }
+
+  /** Démo ui-field-error : un mini-formulaire complet (floatlabel + inputtext + field-error + submit). */
+  protected readonly signup = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(8)] }),
+  });
+  protected readonly signupDone = signal(false);
+  protected onSignup() {
+    this.signupDone.set(this.signup.valid);
   }
 
   /** Démo du type="submit" : compte les soumissions du formulaire. */

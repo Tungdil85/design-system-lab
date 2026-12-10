@@ -24,3 +24,12 @@ export {
 export { type IconName } from './lib/icons/icons';
 export { InputText, type InputTextSize } from './lib/inputtext/inputtext';
 export { FloatLabel } from './lib/floatlabel/floatlabel';
+export { FieldError } from './lib/field-error/field-error';
+export {
+  UI_ERROR_MESSAGES,
+  DEFAULT_ERROR_MESSAGES,
+  FALLBACK_ERROR_MESSAGE,
+  provideErrorMessages,
+  type ErrorMessages,
+  type ErrorMessageFn,
+} from './lib/field-error/error-messages';

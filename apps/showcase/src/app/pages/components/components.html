@@ -199,3 +199,44 @@
     <ui-button label="Vider / remplir la ville (setValue)" size="small" variant="outlined" (click)="fillCity()" />
   </div>
 </section>
+
+<!-- ================================================================ FIELD-ERROR -->
+<section aria-labelledby="field-error-title">
+  <h2 id="field-error-title">FieldError</h2>
+  <p class="hint">
+    Première erreur du contrôle, affichée une fois le champ touché ou le formulaire soumis. Cliquer « Créer » sans
+    rien remplir : toutes les erreurs apparaissent.
+  </p>
+
+  <form class="demo-form" [formGroup]="signup" (ngSubmit)="onSignup()" novalidate>
+    <div>
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="su-name" formControlName="name" placeholder=" " autocomplete="name" aria-describedby="su-name-error" />
+        <label for="su-name">Nom</label>
+      </ui-floatlabel>
+      <ui-field-error id="su-name-error" [control]="signup.controls.name" />
+    </div>
+
+    <div>
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="su-email" type="email" formControlName="email" placeholder=" " autocomplete="email" aria-describedby="su-email-error" />
+        <label for="su-email">Email</label>
+      </ui-floatlabel>
+      <ui-field-error id="su-email-error" [control]="signup.controls.email" />
+    </div>
+
+    <div>
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="su-password" type="password" formControlName="password" placeholder=" " autocomplete="new-password" aria-describedby="su-password-error" />
+        <label for="su-password">Mot de passe</label>
+      </ui-floatlabel>
+      <ui-field-error id="su-password-error" [control]="signup.controls.password" />
+    </div>
+
+    <ui-button type="submit" label="Créer" icon="check" />
+
+    @if (signupDone()) {
+      <ui-message severity="success" icon="check" text="Compte créé." />
+    }
+  </form>
+</section>
