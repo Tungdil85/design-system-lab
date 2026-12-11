@@ -19,4 +19,9 @@ export const appRoutes: Route[] = [
     path: 'components',
     loadComponent: () => import('./pages/components/components').then((m) => m.Components),
   },
+  {
+    path: 'sandbox',
+    title: 'Bac à sable',
+    loadComponent: () => import('./pages/sandbox/sandbox').then((m) => m.Sandbox),
+  },
 ];

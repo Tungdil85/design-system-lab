@@ -1,0 +1,155 @@
+<h1>Bac à sable · Signal Forms</h1>
+
+<!--
+  [formRoot] : pose novalidate (pas de bulles natives du navigateur), écoute (submit),
+  fait preventDefault (pas de rechargement de page) et appelle submit(form). Entrée dans un input = envoi.
+-->
+<form [formRoot]="form">
+
+  <!--
+    Appeler un champ (form.firstName()) donne son ÉTAT : value(), touched(), errors(), invalid()…
+    [formField] ne pose pas aria-invalid tout seul : on le fait à la main.
+  -->
+  @let firstName = form.firstName();
+  @let showFirstNameError = firstName.touched() && firstName.invalid();
+  <div class="field">
+    <label for="sb-first-name">Prénom</label>
+    <input
+      id="sb-first-name"
+      type="text"
+      autocomplete="given-name"
+      [formField]="form.firstName"
+      [attr.aria-invalid]="showFirstNameError"
+      [attr.aria-describedby]="showFirstNameError ? 'sb-first-name-error' : null"
+    />
+    @if (showFirstNameError) {
+      <p id="sb-first-name-error" class="error">{{ firstName.errors()[0].message }}</p>
+    }
+  </div>
+
+  @let mail = form.email();
+  @let showEmailError = mail.touched() && mail.invalid();
+  <div class="field">
+    <label for="sb-email">E-mail</label>
+    <input
+      id="sb-email"
+      type="email"
+      autocomplete="email"
+      [formField]="form.email"
+      [attr.aria-invalid]="showEmailError"
+      [attr.aria-describedby]="showEmailError ? 'sb-email-error' : null"
+    />
+    @if (showEmailError) {
+      <p id="sb-email-error" class="error">{{ mail.errors()[0].message }}</p>
+    }
+    <!-- Région live TOUJOURS présente (sinon le lecteur d'écran rate l'annonce) ; seul son texte change. -->
+    <p class="hint" role="status">{{ mail.pending() ? 'Vérification…' : '' }}</p>
+  </div>
+
+  <!--
+    Radios natifs : [formField] sait les gérer. Chaque bouton porte sa `value` ;
+    celui dont la value === model().ticket est coché, et cliquer écrit sa value dans le modèle.
+    Pas de `name` à la main : [formField] le pose lui-même (NG8022 sinon), ce qui groupe les radios.
+  -->
+  <fieldset class="field">
+    <legend>Billet</legend>
+    <label>
+      <input type="radio" value="standard" [formField]="form.ticket" />
+      Standard
+    </label>
+    <label>
+      <input type="radio" value="etudiant" [formField]="form.ticket" />
+      Étudiant
+    </label>
+  </fieldset>
+
+  <!-- Le template ne refait pas le test « étudiant » : il lit l'état hidden() calculé par le schéma. -->
+  @let card = form.studentCard();
+  @if (!card.hidden()) {
+    @let showCardError = card.touched() && card.invalid();
+    <div class="field">
+      <label for="sb-student-card">Carte étudiante</label>
+      <input
+        id="sb-student-card"
+        type="text"
+        autocomplete="off"
+        [formField]="form.studentCard"
+        [attr.aria-invalid]="showCardError"
+        [attr.aria-describedby]="showCardError ? 'sb-student-card-hint sb-student-card-error' : 'sb-student-card-hint'"
+      />
+      <p id="sb-student-card-hint" class="hint">Format : ETU- suivi de 6 chiffres (ex. ETU-123456).</p>
+      @if (showCardError) {
+        <p id="sb-student-card-error" class="error">{{ card.errors()[0].message }}</p>
+      }
+    </div>
+  }
+
+  <!--
+    form.companions se parcourt comme un tableau : chaque élément est un arbre de champs (.firstName, .lastName).
+    track companion : on suit l'ARBRE de champs, pas l'index. Angular garde le même arbre pour le même élément,
+    donc « Retirer » la 1re ligne ne fait pas glisser la saisie / les erreurs de la 2e.
+  -->
+  <fieldset class="field">
+    <legend>Accompagnants ({{ model().companions.length }}/{{ maxCompanions }})</legend>
+
+    @for (companion of form.companions; track companion; let i = $index) {
+      @let first = companion.firstName();
+      @let last = companion.lastName();
+      @let showFirstError = first.touched() && first.invalid();
+      @let showLastError = last.touched() && last.invalid();
+      <div class="companion" role="group" [attr.aria-label]="'Accompagnant ' + (i + 1)">
+        <div class="field">
+          <label [for]="'sb-companion-' + i + '-first'">Prénom</label>
+          <input
+            type="text"
+            [id]="'sb-companion-' + i + '-first'"
+            [formField]="companion.firstName"
+            [attr.aria-invalid]="showFirstError"
+            [attr.aria-describedby]="showFirstError ? 'sb-companion-' + i + '-first-error' : null"
+          />
+          @if (showFirstError) {
+            <p class="error" [id]="'sb-companion-' + i + '-first-error'">{{ first.errors()[0].message }}</p>
+          }
+        </div>
+        <div class="field">
+          <label [for]="'sb-companion-' + i + '-last'">Nom</label>
+          <input
+            type="text"
+            [id]="'sb-companion-' + i + '-last'"
+            [formField]="companion.lastName"
+            [attr.aria-invalid]="showLastError"
+            [attr.aria-describedby]="showLastError ? 'sb-companion-' + i + '-last-error' : null"
+          />
+          @if (showLastError) {
+            <p class="error" [id]="'sb-companion-' + i + '-last-error'">{{ last.errors()[0].message }}</p>
+          }
+        </div>
+        <button type="button" class="remove" (click)="removeCompanion(i)">
+          Retirer <span class="sr-only">l'accompagnant {{ i + 1 }}</span>
+        </button>
+      </div>
+    }
+
+    <button type="button" (click)="addCompanion()" [disabled]="!canAddCompanion()">Ajouter un accompagnant</button>
+    @if (!canAddCompanion()) {
+      <p class="hint">Maximum atteint ({{ maxCompanions }} accompagnants).</p>
+    }
+  </fieldset>
+
+  <div class="actions">
+    <button type="button" (click)="fill()">Remplir</button>
+    <!-- submitting() : vrai pendant l'action. submit() refuse déjà un 2e envoi, le disabled le rend visible. -->
+    <button type="submit" [disabled]="form().submitting()">{{ form().submitting() ? 'Envoi…' : 'Envoyer' }}</button>
+  </div>
+</form>
+
+<p role="status" class="success">{{ sent() ? 'Inscription envoyée pour ' + sent()!.firstName + '.' : '' }}</p>
+
+<section class="debug" aria-label="Debug">
+  <!-- Trois états : pendant la requête, ni valid() ni invalid() ne sont vrais. -->
+  <p>
+    Formulaire :
+    <strong>{{ form().pending() ? 'en cours de vérification' : form().valid() ? 'valide' : 'invalide' }}</strong>
+  </p>
+  <pre>{{ model() | json }}</pre>
+</section>
