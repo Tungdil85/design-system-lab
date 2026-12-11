@@ -405,5 +405,19 @@ export const Lumen = {
       iconColor: '{primary.contrastColor}',
       invalidBorderColor: '{formField.invalidBorderColor}',
     },
+    radiobutton: {
+      // Comme la checkbox : tout pointe vers du sémantique, light et dark suivent seuls.
+      // Cochée : rond rempli de la couleur primaire + point central contrasté (style Optimus).
+      size: '1.25rem',
+      iconSize: '0.5rem',
+      background: '{formField.background}',
+      borderColor: '{formField.borderColor}',
+      hoverBorderColor: '{formField.hoverBorderColor}',
+      checkedBackground: '{primary.color}',
+      checkedBorderColor: '{primary.color}',
+      checkedHoverBackground: '{primary.hoverColor}',
+      iconColor: '{primary.contrastColor}',
+      invalidBorderColor: '{formField.invalidBorderColor}',
+    },
   }
 } satisfies Preset;

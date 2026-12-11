@@ -174,3 +174,27 @@ describe('Lumen — tokens de la checkbox', () => {
     expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
   });
 });
+
+// Étape 4.3 : les tokens de ui-radiobutton. Même logique que la checkbox (tout pointe vers du sémantique),
+// avec un rond (pas de borderRadius) et un point central (iconSize) au lieu d'une coche.
+describe('Lumen — tokens du radiobutton', () => {
+  it.each([
+    'size',
+    'iconSize',
+    'background',
+    'borderColor',
+    'hoverBorderColor',
+    'checkedBackground',
+    'checkedBorderColor',
+    'checkedHoverBackground',
+    'iconColor',
+    'invalidBorderColor',
+  ])('déclare radiobutton.%s', (token) => {
+    expect(has(baseTokens(Lumen), `radiobutton.${token}`)).toBe(true);
+  });
+
+  it("n'écrit aucune couleur en dur", () => {
+    const values = flatten(preset.components?.['radiobutton'] ?? {}).map(([, v]) => String(v));
+    expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
+  });
+});

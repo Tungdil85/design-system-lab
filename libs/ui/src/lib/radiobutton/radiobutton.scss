@@ -1,0 +1,98 @@
+// Le rond : un VRAI <input type="radio"> invisible, posé PAR-DESSUS un rond dessiné (même principe que ui-checkbox).
+// L'input natif garde le focus, les flèches du clavier dans le groupe (même `name`), le <label for>
+// et l'annonce « bouton radio, coché, 2 sur 3 ».
+// Aucune couleur en dur : tokens `components.radiobutton` (--dsl-radiobutton-*).
+
+:host {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--dsl-radiobutton-size);
+  height: var(--dsl-radiobutton-size);
+  vertical-align: middle;
+}
+
+// Invisible mais présent, et il couvre tout le rond : c'est LUI qui reçoit le clic.
+.ui-radiobutton-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+// Le rond dessiné, sous l'input.
+.ui-radiobutton-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--dsl-radiobutton-border-color);
+  border-radius: 50%;
+  background: var(--dsl-radiobutton-background);
+  transition:
+    background-color var(--dsl-transition-duration),
+    border-color var(--dsl-transition-duration);
+}
+
+// Le point central : invisible tant que le bouton n'est pas coché.
+.ui-radiobutton-icon {
+  width: var(--dsl-radiobutton-icon-size);
+  height: var(--dsl-radiobutton-icon-size);
+  border-radius: 50%;
+  background: var(--dsl-radiobutton-icon-color);
+  transform: scale(0);
+  transition: transform var(--dsl-transition-duration);
+}
+
+// Survol : seulement si le bouton est utilisable.
+:host(:not(.ui-radiobutton-disabled)) .ui-radiobutton-input:hover + .ui-radiobutton-box {
+  border-color: var(--dsl-radiobutton-hover-border-color);
+}
+
+// Le focus est sur l'input INVISIBLE : l'anneau est dessiné sur le rond visible.
+.ui-radiobutton-input:focus-visible + .ui-radiobutton-box {
+  outline: var(--dsl-focus-ring-width) var(--dsl-focus-ring-style) var(--dsl-focus-ring-color);
+  outline-offset: var(--dsl-focus-ring-offset);
+}
+
+// --- Coché -----------------------------------------------------------------------
+:host(.ui-radiobutton-checked) .ui-radiobutton-box {
+  background: var(--dsl-radiobutton-checked-background);
+  border-color: var(--dsl-radiobutton-checked-border-color);
+}
+
+:host(.ui-radiobutton-checked) .ui-radiobutton-icon {
+  transform: scale(1);
+}
+
+:host(.ui-radiobutton-checked:not(.ui-radiobutton-disabled)) .ui-radiobutton-input:hover + .ui-radiobutton-box {
+  background: var(--dsl-radiobutton-checked-hover-background);
+  border-color: var(--dsl-radiobutton-checked-hover-background);
+}
+
+// --- Invalide (après coché : la bordure rouge reste visible) ----------------------
+:host(.ui-invalid) .ui-radiobutton-box {
+  border-color: var(--dsl-radiobutton-invalid-border-color);
+}
+
+// --- Désactivé --------------------------------------------------------------------
+:host(.ui-radiobutton-disabled) {
+  opacity: var(--dsl-disabled-opacity);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-radiobutton-box,
+  .ui-radiobutton-icon {
+    transition: none;
+  }
+}

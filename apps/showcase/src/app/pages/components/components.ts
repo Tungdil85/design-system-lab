@@ -1,12 +1,25 @@
 import { JsonPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Button, ButtonSeverity, Checkbox, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity } from '@dsl/ui';
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
+import { Button, ButtonSeverity, Checkbox, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity, provideErrorMessages, RadioButton } from '@dsl/ui';
+
+/**
+ * Validateur de GROUPE pour des cases à cocher : au plus `max` valeurs cochées.
+ * Clé d'erreur dédiée (et pas `maxlength`, dont le message parle de « caractères »).
+ */
+const maxSelection =
+  (max: number): ValidatorFn =>
+  (control: AbstractControl): ValidationErrors | null => {
+    const value = control.value;
+    return Array.isArray(value) && value.length > max ? { maxSelection: { max, actual: value.length } } : null;
+  };
 
 @Component({
   selector: 'app-components',
-  imports: [Button, Checkbox, FieldError, FloatLabel, InputText, JsonPipe, Message, ReactiveFormsModule],
+  providers: [
+    provideErrorMessages({ maxSelection: (error) => `${(error as { max: number }).max} ateliers maximum` }),
+  ],
+  imports: [Button, Checkbox, FieldError, FloatLabel, InputText, JsonPipe, Message, RadioButton, ReactiveFormsModule],
   templateUrl: './components.html',
   styleUrl: './components.scss',
 })
@@ -63,19 +76,16 @@ export class Components {
     else sms.disable();
   }
 
-  /** Démo checkbox en mode groupe : un seul contrôle, un tableau de valeurs, 2 ateliers maximum. */
+  /** Démo checkbox en mode groupe : un seul contrôle, un tableau de valeurs, 2 ateliers maximum (validateur + message, pas d'annulation silencieuse). */
   protected readonly workshops = [
     { value: 'angular', label: 'Angular avancé' },
     { value: 'rxjs', label: 'RxJS en pratique' },
     { value: 'a11y', label: 'Accessibilité' },
     { value: 'signals', label: 'Signals & zoneless' },
   ];
-  protected readonly workshopsControl = new FormControl<string[] | null>(['angular']);
-  constructor() {
-    this.workshopsControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((value) => {
-      if (value && value.length > 2) this.workshopsControl.setValue(value.slice(0, 2));
-    });
-  }
+  protected readonly workshopsControl = new FormControl<string[] | null>(['angular'], {
+    validators: maxSelection(2),
+  });
 
   /** Démo checkbox trueValue / falseValue : la même valeur envoyée à trois cases configurées différemment. */
   protected readonly anyValueSamples: unknown[] = [true, false, 'Y', 'N', 1, 0, null];
@@ -84,6 +94,25 @@ export class Components {
   protected readonly numValue = new FormControl<unknown>(1);
   protected setAllSamples(value: unknown) {
     for (const control of [this.boolValue, this.ynValue, this.numValue]) control.setValue(value);
+  }
+
+  /** Démo radiobutton : choix du billet, requis ; le formulaire montre l'erreur au submit. */
+  protected readonly tickets = [
+    { value: 'standard', label: 'Standard', price: '290 €' },
+    { value: 'vip', label: 'VIP (dîner des speakers)', price: '590 €' },
+    { value: 'student', label: 'Étudiant', price: '90 €' },
+  ];
+  protected readonly ticketForm = new FormGroup({
+    ticket: new FormControl<string | null>(null, Validators.required),
+  });
+  protected readonly ticketDone = signal(false);
+  protected onTicket() {
+    this.ticketDone.set(this.ticketForm.valid);
+  }
+  protected toggleTickets() {
+    const ticket = this.ticketForm.controls.ticket;
+    if (ticket.disabled) ticket.enable();
+    else ticket.disable();
   }
 
   /** Démo du type="submit" : compte les soumissions du formulaire. */

@@ -302,16 +302,24 @@
   <h3>Mode groupe : <code>value</code> → tableau</h3>
   <p class="hint">
     Sans <code>binary</code>, chaque case a une <code>value</code> et toutes partagent le même contrôle, qui contient
-    le tableau des valeurs cochées. Règle métier de la démo : 2 ateliers maximum (un 3e choix est annulé aussitôt).
+    le tableau des valeurs cochées. La limite de 2 ateliers est une <strong>règle métier</strong> : un validateur de
+    groupe (<code>maxSelection</code>) rend le champ invalide et <code>ui-field-error</code> explique pourquoi.
   </p>
-  <fieldset class="demo-fieldset">
-    <legend>Ateliers</legend>
+  <!-- (change) remonte des cases natives : le groupe est « touché » dès le 1er clic, pas au blur. -->
+  <fieldset class="demo-fieldset" aria-describedby="ws-error" (change)="workshopsControl.markAsTouched()">
+    <legend>Ateliers (2 maximum)</legend>
     @for (workshop of workshops; track workshop.value) {
       <div class="demo-check">
-        <ui-checkbox [value]="workshop.value" [inputId]="'ws-' + workshop.value" [formControl]="workshopsControl" />
+        <ui-checkbox
+          [value]="workshop.value"
+          [inputId]="'ws-' + workshop.value"
+          [formControl]="workshopsControl"
+          [invalid]="workshopsControl.invalid && workshopsControl.touched"
+        />
         <label [for]="'ws-' + workshop.value">{{ workshop.label }}</label>
       </div>
     }
+    <ui-field-error id="ws-error" [control]="workshopsControl" />
   </fieldset>
   <div class="demo-row">
     <ui-button severity="secondary" variant="outlined" size="small" label="Tout décocher" (click)="workshopsControl.setValue([])" />
@@ -342,6 +350,63 @@
     <div class="demo-check">
       <ui-checkbox binary inputId="cb-num" [trueValue]="1" [falseValue]="0" [formControl]="numValue" />
       <label for="cb-num"><code>[trueValue]="1" [falseValue]="0"</code> : <code>{{ numValue.value | json }}</code></label>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================================================================ RADIOBUTTON -->
+<section aria-labelledby="radiobutton-title">
+  <h2 id="radiobutton-title">RadioButton</h2>
+  <p class="hint">
+    Plusieurs boutons partagent un contrôle ; chacun a sa <code>value</code>. Même <code>name</code> : le navigateur
+    gère les flèches du clavier dans le groupe. Valider sans choisir : l'erreur apparaît.
+  </p>
+
+  <form class="demo-form" [formGroup]="ticketForm" (ngSubmit)="onTicket()" #ticketNgForm="ngForm" novalidate>
+    <fieldset class="demo-fieldset" aria-describedby="ticket-error">
+      <legend>Billet</legend>
+      @for (ticket of tickets; track ticket.value) {
+        <div class="demo-check" [class.demo-check-disabled]="ticketForm.controls.ticket.disabled">
+          <ui-radiobutton
+            name="ticket"
+            [value]="ticket.value"
+            [inputId]="'ticket-' + ticket.value"
+            formControlName="ticket"
+            [invalid]="ticketForm.controls.ticket.invalid && (ticketForm.controls.ticket.touched || ticketNgForm.submitted)"
+          />
+          <label [for]="'ticket-' + ticket.value">{{ ticket.label }} — {{ ticket.price }}</label>
+        </div>
+      }
+      <ui-field-error id="ticket-error" [control]="ticketForm.controls.ticket" />
+    </fieldset>
+
+    <div class="demo-row">
+      <ui-button type="submit" label="Valider" icon="check" />
+      <ui-button severity="secondary" variant="outlined" label="Choisir « Étudiant » (setValue)" (click)="ticketForm.controls.ticket.setValue('student')" />
+      <ui-button
+        severity="secondary"
+        variant="outlined"
+        [label]="ticketForm.controls.ticket.disabled ? 'Activer' : 'Désactiver'"
+        (click)="toggleTickets()"
+      />
+    </div>
+
+    <p class="hint">Valeur : <code>{{ ticketForm.controls.ticket.value | json }}</code></p>
+
+    @if (ticketDone()) {
+      <ui-message severity="success" icon="check" text="Billet choisi." />
+    }
+  </form>
+
+  <div class="demo-row">
+    <div class="demo-check">
+      <ui-radiobutton value="off" inputId="rb-off" disabled />
+      <label for="rb-off">Input <code>disabled</code></label>
+    </div>
+    <div class="demo-check">
+      <ui-radiobutton value="bad" inputId="rb-bad" invalid />
+      <label for="rb-bad">Input <code>invalid</code></label>
     </div>
   </div>
 </section>
