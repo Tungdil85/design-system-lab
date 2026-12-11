@@ -35,3 +35,4 @@ export {
 } from './lib/field-error/error-messages';
 export { Checkbox } from './lib/checkbox/checkbox';
 export { RadioButton } from './lib/radiobutton/radiobutton';
+export { Select } from './lib/select/select';

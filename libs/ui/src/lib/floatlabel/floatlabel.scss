@@ -50,18 +50,31 @@
     opacity: 1;
   }
 
+  // Même règle pour ui-select : son placeholder est un <span>, pas un ::placeholder.
+  .ui-floatlabel .ui-select-placeholder {
+    opacity: 0;
+  }
+
+  .ui-floatlabel:focus-within .ui-select-placeholder {
+    opacity: 1;
+  }
+
   // --- Flotté : focus, ou champ rempli (saisie, valeur initiale, patchValue, autofill) ---
   // :placeholder-shown n'existe QUE si l'input a un placeholder → d'où placeholder=" " (un espace) sur l'input.
+  // ui-select n'a pas d'<input> : :placeholder-shown ne peut rien pour lui. Il expose son état par une
+  // classe sur son hôte (ui-select-filled, comme les classes « filled » d'Optimus), que :has() lit.
   .ui-floatlabel:focus-within > label,
   .ui-floatlabel:has(input:not(:placeholder-shown)) > label,
-  .ui-floatlabel:has(input:autofill) > label {
+  .ui-floatlabel:has(input:autofill) > label,
+  .ui-floatlabel:has(.ui-select-filled) > label {
     font-size: var(--ui-floatlabel-small);
   }
 
   // over : au-dessus du champ, aligné sur son bord gauche.
   .ui-floatlabel-over:focus-within > label,
   .ui-floatlabel-over:has(input:not(:placeholder-shown)) > label,
-  .ui-floatlabel-over:has(input:autofill) > label {
+  .ui-floatlabel-over:has(input:autofill) > label,
+  .ui-floatlabel-over:has(.ui-select-filled) > label {
     top: 0;
     inset-inline-start: 0;
     transform: none;
@@ -70,7 +83,8 @@
   // on : à cheval sur la bordure du haut. Le fond du champ « coupe » la bordure derrière le texte.
   .ui-floatlabel-on:focus-within > label,
   .ui-floatlabel-on:has(input:not(:placeholder-shown)) > label,
-  .ui-floatlabel-on:has(input:autofill) > label {
+  .ui-floatlabel-on:has(input:autofill) > label,
+  .ui-floatlabel-on:has(.ui-select-filled) > label {
     top: 0;
     transform: translateY(-50%);
     padding-inline: 0.25rem;
