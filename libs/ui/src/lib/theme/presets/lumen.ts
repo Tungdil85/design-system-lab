@@ -419,5 +419,30 @@ export const Lumen = {
       iconColor: '{primary.contrastColor}',
       invalidBorderColor: '{formField.invalidBorderColor}',
     },
+    select: {
+      // Le déclencheur réutilise les tokens SÉMANTIQUES formField (fond, bordure, padding, tailles) :
+      // un select doit ressembler à un inputText. Ici, seulement ce qui lui est propre.
+      gap: '0.5rem',
+      dropdownIconSize: '1rem',
+      dropdownIconColor: '{text.mutedColor}',
+      clearIconColor: '{text.mutedColor}',
+      // La liste déroulante (overlay) : une « surface de contenu », comme une carte.
+      overlayBackground: '{content.background}',
+      overlayBorderColor: '{content.borderColor}',
+      overlayColor: '{content.color}',
+      overlayBorderRadius: '{borderRadius.md}',
+      overlayPadding: '0.25rem',
+      overlayMaxHeight: '15rem',
+      optionPaddingX: '0.75rem',
+      optionPaddingY: '0.5rem',
+      optionBorderRadius: '{borderRadius.sm}',
+      optionSelectedBackground: '{highlight.background}',
+      optionSelectedColor: '{highlight.color}',
+      colorScheme: {
+        // L'option « active » (clavier ou survol) : une teinte neutre, différente du surlignage de la sélection.
+        light: { optionFocusBackground: '{surface.100}' },
+        dark: { optionFocusBackground: '{surface.800}' },
+      },
+    },
   }
 } satisfies Preset;

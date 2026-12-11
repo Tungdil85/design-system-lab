@@ -1,0 +1,60 @@
+<button
+  #trigger
+  type="button"
+  role="combobox"
+  class="ui-select-trigger"
+  aria-haspopup="listbox"
+  [attr.id]="inputId() || null"
+  [attr.aria-expanded]="open()"
+  [attr.aria-controls]="open() ? listboxId : null"
+  [attr.aria-activedescendant]="activeId()"
+  [attr.aria-invalid]="invalid() || null"
+  [disabled]="isDisabled()"
+  (click)="toggle()"
+  (keydown)="onKeydown($event)"
+  (blur)="onTouched()"
+>
+  <span class="ui-select-label" [class.ui-select-placeholder]="!filled()">{{ selectedLabel() ?? placeholder() }}</span>
+  <svg class="ui-select-dropdown-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path [attr.d]="chevronIcon" />
+  </svg>
+</button>
+
+@if (clearVisible()) {
+  <button type="button" class="ui-select-clear" aria-label="Effacer la sélection" (click)="clear($event)">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="clearIcon" /></svg>
+  </button>
+}
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="host"
+  [cdkConnectedOverlayOpen]="open()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayMinWidth]="host.nativeElement.offsetWidth"
+  (overlayOutsideClick)="onOutsideClick($event)"
+  (detach)="close()"
+>
+  <ul class="ui-select-overlay" role="listbox" [id]="listboxId">
+    @for (option of options(); track $index; let i = $index) {
+      <!-- Pattern « active descendant » : le CLAVIER est géré sur le combobox (qui garde le focus), pas sur
+           les options. Elles ne doivent pas être focusables : le clic souris seul suffit ici. -->
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+      <li
+        class="ui-select-option"
+        role="option"
+        [id]="optionId(i)"
+        [uiSelectOption]="labelOf(option)"
+        [attr.aria-selected]="i === selectedIndex()"
+        [class.ui-select-option-selected]="i === selectedIndex()"
+        (mousedown)="$event.preventDefault()"
+        (click)="selectIndex(i)"
+        (mouseenter)="onOptionHover(i)"
+      >
+        {{ labelOf(option) }}
+      </li>
+    } @empty {
+      <li class="ui-select-empty" role="option" aria-selected="false" aria-disabled="true">{{ emptyMessage() }}</li>
+    }
+  </ul>
+</ng-template>

@@ -21,9 +21,9 @@ describe('Components (page de démo)', () => {
     expect(el.querySelectorAll('ui-message').length).toBeGreaterThan(10);
   });
 
-  it('chaque bouton icône seule a un nom accessible', () => {
+  it('chaque bouton sans texte a un nom accessible (aria-label ou <label for>)', () => {
     const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
-    const unnamed = buttons.filter((b) => !b.textContent?.trim() && !b.getAttribute('aria-label'));
+    const unnamed = buttons.filter((b) => !b.textContent?.trim() && !b.getAttribute('aria-label') && !b.labels?.length);
     expect(unnamed).toEqual([]);
   });
 

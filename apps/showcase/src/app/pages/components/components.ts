@@ -1,7 +1,7 @@
 import { JsonPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Button, ButtonSeverity, Checkbox, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity, provideErrorMessages, RadioButton } from '@dsl/ui';
+import { Button, ButtonSeverity, Checkbox, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity, provideErrorMessages, RadioButton, Select } from '@dsl/ui';
 
 /**
  * Validateur de GROUPE pour des cases à cocher : au plus `max` valeurs cochées.
@@ -19,7 +19,7 @@ const maxSelection =
   providers: [
     provideErrorMessages({ maxSelection: (error) => `${(error as { max: number }).max} ateliers maximum` }),
   ],
-  imports: [Button, Checkbox, FieldError, FloatLabel, InputText, JsonPipe, Message, RadioButton, ReactiveFormsModule],
+  imports: [Button, Checkbox, FieldError, FloatLabel, InputText, JsonPipe, Message, RadioButton, ReactiveFormsModule, Select],
   templateUrl: './components.html',
   styleUrl: './components.scss',
 })
@@ -113,6 +113,27 @@ export class Components {
     const ticket = this.ticketForm.controls.ticket;
     if (ticket.disabled) ticket.enable();
     else ticket.disable();
+  }
+
+  /** Démo select : pays (objets, optionLabel + optionValue) dans un floatlabel, requis ; tailles (primitives). */
+  protected readonly countries = [
+    { code: 'fr', name: 'France' },
+    { code: 'be', name: 'Belgique' },
+    { code: 'ch', name: 'Suisse' },
+    { code: 'ca', name: 'Canada' },
+    { code: 'lu', name: 'Luxembourg' },
+    { code: 'ma', name: 'Maroc' },
+    { code: 'sn', name: 'Sénégal' },
+  ];
+  protected readonly shirtSizes = ['XS', 'S', 'M', 'L', 'XL'];
+  protected readonly selectForm = new FormGroup({
+    country: new FormControl<string | null>(null, Validators.required),
+    size: new FormControl<string | null>('M'),
+    diet: new FormControl<string | null>(null),
+  });
+  protected readonly selectDone = signal(false);
+  protected onSelectSubmit() {
+    this.selectDone.set(this.selectForm.valid);
   }
 
   /** Démo du type="submit" : compte les soumissions du formulaire. */

@@ -198,3 +198,32 @@ describe('Lumen — tokens du radiobutton', () => {
     expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
   });
 });
+
+// Étape 4.4 : ui-select. Le déclencheur réutilise formField (il doit ressembler à un inputText) :
+// le composant ne déclare que ce qui lui est propre (le chevron, l'espacement).
+describe('Lumen — tokens du select', () => {
+  it.each([
+    'gap',
+    'dropdownIconSize',
+    'dropdownIconColor',
+    'clearIconColor',
+    'overlayBackground',
+    'overlayBorderColor',
+    'overlayColor',
+    'overlayBorderRadius',
+    'overlayPadding',
+    'overlayMaxHeight',
+    'optionPaddingX',
+    'optionPaddingY',
+    'optionBorderRadius',
+    'optionSelectedBackground',
+    'optionSelectedColor',
+  ])('déclare select.%s', (token) => {
+    expect(has(baseTokens(Lumen), `select.${token}`)).toBe(true);
+  });
+
+  it("n'écrit aucune couleur en dur", () => {
+    const values = flatten(preset.components?.['select'] ?? {}).map(([, v]) => String(v));
+    expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
+  });
+});

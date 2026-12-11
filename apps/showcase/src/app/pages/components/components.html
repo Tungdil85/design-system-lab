@@ -410,3 +410,58 @@
     </div>
   </div>
 </section>
+
+
+<!-- ================================================================ SELECT -->
+<section aria-labelledby="select-title">
+  <h2 id="select-title">Select</h2>
+  <p class="hint">
+    Clavier : flèches / Entrée / Espace pour ouvrir, flèches + Home / End pour naviguer, une lettre pour sauter
+    (« s » → Suisse), Entrée pour choisir, Échap pour fermer. Le focus reste sur le combobox
+    (<code>aria-activedescendant</code>).
+  </p>
+
+  <form class="demo-form" [formGroup]="selectForm" (ngSubmit)="onSelectSubmit()" #selectNgForm="ngForm" novalidate>
+    <div>
+      <ui-floatlabel variant="on">
+        <ui-select
+          inputId="sel-country"
+          fluid
+          [options]="countries"
+          optionLabel="name"
+          optionValue="code"
+          formControlName="country"
+          showClear
+          [invalid]="selectForm.controls.country.invalid && (selectForm.controls.country.touched || selectNgForm.submitted)"
+        />
+        <label for="sel-country">Pays</label>
+      </ui-floatlabel>
+      <ui-field-error [control]="selectForm.controls.country" />
+    </div>
+
+    <div class="demo-fields">
+      <label for="sel-size">Taille de t-shirt (options primitives)</label>
+      <ui-select inputId="sel-size" [options]="shirtSizes" formControlName="size" />
+
+      <label for="sel-diet">Régime (liste vide)</label>
+      <ui-select inputId="sel-diet" [options]="[]" placeholder="Aucun régime proposé" emptyMessage="Bientôt disponible" formControlName="diet" />
+    </div>
+
+    <div class="demo-row">
+      <ui-button type="submit" label="Valider" icon="check" />
+      <ui-button severity="secondary" variant="outlined" label="setValue('ch')" (click)="selectForm.controls.country.setValue('ch')" />
+      <ui-button severity="secondary" variant="outlined" label="reset()" (click)="selectForm.reset({ size: 'M' })" />
+    </div>
+
+    <p class="hint">Valeur : <code>{{ selectForm.getRawValue() | json }}</code></p>
+
+    @if (selectDone()) {
+      <ui-message severity="success" icon="check" text="Formulaire valide." />
+    }
+  </form>
+
+  <div class="demo-row">
+    <ui-select [options]="shirtSizes" placeholder="Désactivé" disabled />
+    <ui-select [options]="shirtSizes" placeholder="Invalide" invalid />
+  </div>
+</section>
