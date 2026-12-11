@@ -1,0 +1,114 @@
+<h2 appStepHeading>Récapitulatif</h2>
+
+<div class="recap">
+  <section class="recap-section" aria-labelledby="recap-participant">
+    <h3 id="recap-participant">
+      Participant
+      <ui-button variant="text" size="small" label="Modifier" ariaLabel="Modifier : Participant" (click)="edit('participant')" />
+    </h3>
+    <dl>
+      <dt>Nom</dt>
+      <dd>{{ participant.firstName }} {{ participant.lastName }}</dd>
+      <dt>Email</dt>
+      <dd>{{ participant.email }}</dd>
+      <dt>Téléphone</dt>
+      <dd>{{ participant.phone }}</dd>
+      @if (participant.company) {
+        <dt>Entreprise</dt>
+        <dd>{{ participant.company }}</dd>
+      }
+    </dl>
+  </section>
+
+  <section class="recap-section" aria-labelledby="recap-ticket">
+    <h3 id="recap-ticket">
+      Billet & options
+      <ui-button variant="text" size="small" label="Modifier" ariaLabel="Modifier : Billet & options" (click)="edit('ticket')" />
+    </h3>
+    <dl>
+      <dt>Billet</dt>
+      <dd>{{ ticketLabel }}</dd>
+      @if (ticket.ticket === 'student') {
+        <dt>Carte étudiante</dt>
+        <dd>{{ ticket.studentCard }}</dd>
+      }
+      <dt>Ateliers</dt>
+      <dd>{{ workshopTitles || 'Aucun' }}</dd>
+      <dt>Régime</dt>
+      <dd>{{ dietLabel }}</dd>
+      <dt>Accompagnants</dt>
+      <dd>
+        @for (companion of ticket.companions; track $index; let last = $last) {
+          {{ companion.name }} ({{ companion.email }}){{ last ? '' : ', ' }}
+        } @empty {
+          Aucun
+        }
+      </dd>
+    </dl>
+  </section>
+
+  <section class="recap-section" aria-labelledby="recap-billing">
+    <h3 id="recap-billing">
+      Facturation
+      <ui-button variant="text" size="small" label="Modifier" ariaLabel="Modifier : Facturation" (click)="edit('billing')" />
+    </h3>
+    <dl>
+      <dt>Adresse</dt>
+      <dd>
+        @if (billing?.sameAddress) {
+          Identique à celle du participant
+        } @else {
+          {{ billing?.address }}, {{ billing?.zip }} {{ billing?.city }}, {{ countryLabel }}
+        }
+      </dd>
+      @if (hasCompany) {
+        <dt>N° de TVA</dt>
+        <dd>{{ billing?.vat }}</dd>
+      }
+    </dl>
+  </section>
+
+  <table class="price">
+    <caption class="sr-only">Détail du prix</caption>
+    <thead>
+      <tr>
+        <th scope="col">Prestation</th>
+        <th scope="col">Montant</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (line of lines; track line.label) {
+        <tr>
+          <td>{{ line.label }}</td>
+          <td>{{ line.amount | currency: 'EUR' }}</td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td>{{ total | currency: 'EUR' }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+
+<form class="step-form" [formGroup]="group" (ngSubmit)="confirm()" novalidate>
+  <div class="field">
+    <div class="check">
+      <ui-checkbox binary inputId="cgu" formControlName="cgu" [invalid]="cguInvalid()" />
+      <label for="cgu">J'accepte les conditions générales de vente</label>
+    </div>
+    <ui-field-error [control]="group.controls.cgu" />
+  </div>
+
+  @if (serverError(); as error) {
+    <!-- severity error → role="alert" : annoncé immédiatement. -->
+    <ui-message severity="error" [text]="error" />
+  }
+
+  <div class="actions">
+    <ui-button severity="secondary" variant="outlined" label="Précédent" icon="arrow-left" (click)="back()" />
+    <ui-button type="submit" label="Confirmer l'inscription" icon="check" [loading]="submitting()" />
+  </div>
+</form>

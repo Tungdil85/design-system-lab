@@ -1,0 +1,116 @@
+<h2 appStepHeading>Billet & options</h2>
+
+<form class="step-form" [formGroup]="group" (ngSubmit)="next()" novalidate>
+  <!-- Un groupe de radios = un fieldset : la legend est annoncée avec chaque option. -->
+  <fieldset class="fieldset" aria-describedby="ticket-error">
+    <legend>Type de billet</legend>
+    @for (ticket of tickets(); track ticket.value) {
+      <div class="check">
+        <ui-radiobutton
+          name="ticket"
+          formControlName="ticket"
+          [value]="ticket.value"
+          [inputId]="'ticket-' + ticket.value"
+          [invalid]="ticketInvalid()"
+        />
+        <label [for]="'ticket-' + ticket.value">{{ ticket.label }} — {{ ticket.price | currency: 'EUR' }}</label>
+      </div>
+    }
+    <ui-field-error id="ticket-error" [control]="controls.ticket" />
+  </fieldset>
+
+  <!-- Champ CONDITIONNEL : n'existe (et n'est validé) que pour un billet étudiant. -->
+  @if (registration.isStudent()) {
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="studentCard" formControlName="studentCard" placeholder=" "
+               aria-describedby="studentCard-error" />
+        <label for="studentCard">N° de carte étudiante</label>
+      </ui-floatlabel>
+      <ui-field-error id="studentCard-error" [control]="controls.studentCard" />
+    </div>
+  }
+
+  <fieldset class="fieldset" aria-describedby="workshops-hint workshops-error" (change)="touchWorkshops()">
+    <legend>Ateliers</legend>
+    <p id="workshops-hint" class="hint">{{ maxWorkshops }} maximum.</p>
+    @for (workshop of registration.event()?.workshops; track workshop.id) {
+      @let full = workshop.remaining === 0;
+      <div class="check" [class.check-disabled]="full">
+        @if (full) {
+          <!-- Complet : une case désactivée HORS formulaire (le contrôle du groupe ne peut pas désactiver une seule case). -->
+          <ui-checkbox [inputId]="'workshop-' + workshop.id" disabled />
+        } @else {
+          <ui-checkbox
+            formControlName="workshops"
+            [value]="workshop.id"
+            [inputId]="'workshop-' + workshop.id"
+            [invalid]="workshopsInvalid()"
+          />
+        }
+        <label [for]="'workshop-' + workshop.id">
+          {{ workshop.title }} — {{ workshop.price ? (workshop.price | currency: 'EUR') : 'inclus' }}{{ full ? ' (complet)' : '' }}
+        </label>
+      </div>
+    }
+    <ui-field-error id="workshops-error" [control]="controls.workshops" />
+  </fieldset>
+
+  <div class="field">
+    <ui-floatlabel variant="on">
+      <ui-select inputId="diet" formControlName="diet" [options]="diets" optionLabel="label" optionValue="value"
+                 showClear fluid />
+      <label for="diet">Régime alimentaire (optionnel)</label>
+    </ui-floatlabel>
+  </div>
+
+  <!-- TABLEAU DYNAMIQUE : un FormArray de FormGroup { name, email }. -->
+  <fieldset class="fieldset" formArrayName="companions">
+    <legend>Accompagnants</legend>
+    <p class="hint">
+      Jusqu'à {{ maxCompanions }}, {{ registration.event()?.companionPrice | currency: 'EUR' }} chacun.
+    </p>
+    @for (companion of controls.companions.controls; track companion; let i = $index) {
+      <!-- role=group + aria-label : « Nom » et « Email » sont annoncés « Accompagnant 2, Nom ». -->
+      <div class="companion" role="group" [attr.aria-label]="'Accompagnant ' + (i + 1)" [formGroupName]="i">
+        <div class="field">
+          <ui-floatlabel variant="on">
+            <input uiInputText fluid [id]="'companion-name-' + i" formControlName="name" placeholder=" "
+                   [attr.aria-describedby]="'companion-name-error-' + i" />
+            <label [for]="'companion-name-' + i">Nom</label>
+          </ui-floatlabel>
+          <ui-field-error [id]="'companion-name-error-' + i" [control]="companion.controls.name" />
+        </div>
+        <div class="field">
+          <ui-floatlabel variant="on">
+            <input uiInputText fluid type="email" [id]="'companion-email-' + i" formControlName="email" placeholder=" "
+                   [attr.aria-describedby]="'companion-email-error-' + i" />
+            <label [for]="'companion-email-' + i">Email</label>
+          </ui-floatlabel>
+          <ui-field-error [id]="'companion-email-error-' + i" [control]="companion.controls.email" />
+        </div>
+        <ui-button
+          severity="secondary"
+          variant="text"
+          icon="times"
+          [ariaLabel]="'Retirer l\'accompagnant ' + (i + 1)"
+          (click)="removeCompanion(i)"
+        />
+      </div>
+    }
+    <ui-button
+      id="add-companion"
+      severity="secondary"
+      variant="outlined"
+      icon="plus"
+      label="Ajouter un accompagnant"
+      [disabled]="registration.companionCount() >= maxCompanions"
+      (click)="addCompanion()"
+    />
+  </fieldset>
+
+  <div class="actions">
+    <ui-button severity="secondary" variant="outlined" label="Précédent" icon="arrow-left" (click)="back()" />
+    <ui-button type="submit" label="Suivant" icon="arrow-right" iconPos="right" />
+  </div>
+</form>

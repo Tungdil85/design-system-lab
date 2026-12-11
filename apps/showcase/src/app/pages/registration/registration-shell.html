@@ -1,0 +1,27 @@
+<a class="back-link" routerLink="/events">← Tous les évènements</a>
+
+@if (form.eventResource.error()) {
+  <ui-message severity="error" text="Cet évènement est introuvable." />
+} @else if (form.event(); as event) {
+  <h1>Inscription · {{ event.title }}</h1>
+
+  <ui-stepper
+    [value]="currentStep()"
+    (valueChange)="onStepSelected($event)"
+    linear
+    ariaLabel="Étapes de l'inscription"
+  >
+    @for (step of steps; track step.id) {
+      <!-- Le récapitulatif n'est jamais « terminé » : on le quitte en confirmant. -->
+      <ui-step
+        [value]="step.id"
+        [label]="step.label"
+        [completed]="step.id !== 'summary' && form.validSteps()[step.id]"
+      >
+        <ng-template><router-outlet /></ng-template>
+      </ui-step>
+    }
+  </ui-stepper>
+} @else {
+  <p role="status">Chargement de l'évènement…</p>
+}

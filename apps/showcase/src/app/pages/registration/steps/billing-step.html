@@ -1,0 +1,65 @@
+<h2 appStepHeading>Facturation</h2>
+
+<form class="step-form" [formGroup]="group" (ngSubmit)="next()" novalidate>
+  <div class="check">
+    <ui-checkbox binary inputId="sameAddress" formControlName="sameAddress" />
+    <label for="sameAddress">Même adresse que le participant</label>
+  </div>
+
+  <!-- Champs DÉSACTIVÉS (et non masqués) : on voit qu'ils existent, mais ils ne sont ni validés ni envoyés. -->
+  <div class="fields">
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="address" formControlName="address" autocomplete="street-address"
+               placeholder=" " aria-describedby="address-error" />
+        <label for="address">Adresse</label>
+      </ui-floatlabel>
+      <ui-field-error id="address-error" [control]="controls.address" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="zip" formControlName="zip" autocomplete="postal-code" inputmode="numeric"
+               placeholder=" " aria-describedby="zip-error" />
+        <label for="zip">Code postal</label>
+      </ui-floatlabel>
+      <ui-field-error id="zip-error" [control]="controls.zip" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="city" formControlName="city" autocomplete="address-level2"
+               placeholder=" " aria-describedby="city-error" />
+        <label for="city">Ville</label>
+      </ui-floatlabel>
+      <ui-field-error id="city-error" [control]="controls.city" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <ui-select inputId="country" formControlName="country" [options]="countries" optionLabel="label"
+                   optionValue="value" fluid [invalid]="countryInvalid()" />
+        <label for="country">Pays</label>
+      </ui-floatlabel>
+      <ui-field-error [control]="controls.country" />
+    </div>
+  </div>
+
+  <!-- Validation INTER-ÉTAPES : ce champ dépend de l'étape Participant. -->
+  @if (registration.hasCompany()) {
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="vat" formControlName="vat" placeholder=" "
+               aria-describedby="vat-hint vat-error" />
+        <label for="vat">N° de TVA intracommunautaire</label>
+      </ui-floatlabel>
+      <p id="vat-hint" class="hint">Obligatoire : l'entreprise « {{ company.value }} » est renseignée à l'étape Participant.</p>
+      <ui-field-error id="vat-error" [control]="controls.vat" />
+    </div>
+  }
+
+  <div class="actions">
+    <ui-button severity="secondary" variant="outlined" label="Précédent" icon="arrow-left" (click)="back()" />
+    <ui-button type="submit" label="Suivant" icon="arrow-right" iconPos="right" />
+  </div>
+</form>

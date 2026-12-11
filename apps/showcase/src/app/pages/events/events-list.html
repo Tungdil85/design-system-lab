@@ -1,0 +1,22 @@
+<h1>Évènements</h1>
+
+@if (events.error()) {
+  <ui-message severity="error" text="Impossible de charger les évènements." />
+} @else if (events.isLoading()) {
+  <p role="status">Chargement…</p>
+} @else {
+  <ul class="events" role="list">
+    @for (event of events.value(); track event.id) {
+      <li class="event">
+        <h2 [id]="'event-' + event.id">{{ event.title }}</h2>
+        <p class="event-meta">{{ event.date | date: 'longDate' }} · {{ event.city }}</p>
+        <!-- aria-describedby : « S'inscrire » seul ne dit pas À QUOI ; le titre de la carte le complète. -->
+        <a class="event-link" [routerLink]="['/events', event.id, 'register']" [attr.aria-describedby]="'event-' + event.id">
+          S'inscrire
+        </a>
+      </li>
+    } @empty {
+      <li>Aucun évènement pour le moment.</li>
+    }
+  </ul>
+}

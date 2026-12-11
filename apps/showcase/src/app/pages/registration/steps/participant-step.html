@@ -1,0 +1,58 @@
+<h2 appStepHeading>Participant</h2>
+
+<!-- novalidate : pas de bulles natives du navigateur, ce sont nos ui-field-error qui parlent. -->
+<form class="step-form" [formGroup]="group" (ngSubmit)="next()" novalidate>
+  <div class="fields">
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="firstName" formControlName="firstName" autocomplete="given-name"
+               placeholder=" " aria-describedby="firstName-error" />
+        <label for="firstName">Prénom</label>
+      </ui-floatlabel>
+      <ui-field-error id="firstName-error" [control]="controls.firstName" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="lastName" formControlName="lastName" autocomplete="family-name"
+               placeholder=" " aria-describedby="lastName-error" />
+        <label for="lastName">Nom</label>
+      </ui-floatlabel>
+      <ui-field-error id="lastName-error" [control]="controls.lastName" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="email" type="email" formControlName="email" autocomplete="email"
+               placeholder=" " aria-describedby="email-status email-error" />
+        <label for="email">Email</label>
+      </ui-floatlabel>
+      <!-- Région status TOUJOURS présente : seul son texte change, c'est ce qui est annoncé. -->
+      <p id="email-status" class="hint" role="status">{{ emailChecking() ? "Vérification de l'email…" : '' }}</p>
+      <ui-field-error id="email-error" [control]="controls.email" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="phone" type="tel" formControlName="phone" autocomplete="tel"
+               placeholder=" " aria-describedby="phone-error" />
+        <label for="phone">Téléphone</label>
+      </ui-floatlabel>
+      <ui-field-error id="phone-error" [control]="controls.phone" />
+    </div>
+
+    <div class="field">
+      <ui-floatlabel variant="on">
+        <input uiInputText fluid id="company" formControlName="company" autocomplete="organization"
+               placeholder=" " aria-describedby="company-hint" />
+        <label for="company">Entreprise (optionnel)</label>
+      </ui-floatlabel>
+      <p id="company-hint" class="hint">Renseignée, elle rend le n° de TVA obligatoire à la facturation.</p>
+    </div>
+  </div>
+
+  <div class="actions">
+    <span></span>
+    <ui-button type="submit" label="Suivant" icon="arrow-right" iconPos="right" [loading]="submitting()" />
+  </div>
+</form>

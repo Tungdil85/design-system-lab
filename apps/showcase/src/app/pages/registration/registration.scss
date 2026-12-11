@@ -1,0 +1,165 @@
+// Layout du wizard, partagé par la coquille et les 4 étapes (styleUrl commun).
+// Uniquement de la mise en page et des var(--dsl-…) : l'apparence vient du design system.
+:host {
+  display: block;
+}
+
+:host(app-registration-shell) {
+  padding: 1.5rem;
+  max-inline-size: 48rem;
+}
+
+.back-link {
+  color: var(--dsl-primary-color);
+}
+
+.step-heading {
+  margin-block: 1rem 1.25rem;
+  font-size: 1.25rem;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--dsl-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+.step-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem 1rem;
+}
+
+.field {
+  display: grid;
+  // Sans ça, une cellule plus haute (aide, erreur dans la cellule voisine) étire ui-floatlabel,
+  // et son label centré (top: 50%) descend sous le texte saisi.
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.fieldset {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dsl-content-border-color);
+  border-radius: var(--dsl-border-radius-md);
+
+  legend {
+    padding-inline: 0.25rem;
+    font-weight: 600;
+  }
+}
+
+// Case / radio + son label sur une ligne.
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  label {
+    cursor: pointer;
+  }
+}
+
+// Le DS ne peut pas styler un <label> externe : c'est à la page de le griser.
+.check-disabled label {
+  color: var(--dsl-text-muted-color);
+  cursor: not-allowed;
+}
+
+.hint {
+  margin: 0;
+  color: var(--dsl-text-muted-color);
+  font-size: 0.875rem;
+}
+
+.companion {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-block-start: 0.5rem;
+}
+
+.recap {
+  display: grid;
+  gap: 1rem;
+}
+
+.recap-section {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--dsl-content-border-color);
+  border-radius: var(--dsl-border-radius-md);
+
+  h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0;
+  }
+
+  dt {
+    color: var(--dsl-text-muted-color);
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.price {
+  inline-size: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding-block: 0.375rem;
+    text-align: start;
+  }
+
+  td:last-child,
+  th:last-child {
+    text-align: end;
+  }
+
+  tfoot th,
+  tfoot td {
+    border-block-start: 1px solid var(--dsl-content-border-color);
+    font-weight: 700;
+  }
+}
+
+// Visible pour les lecteurs d'écran seulement.
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
