@@ -1,0 +1,107 @@
+// ui-toast : une pile de notifications fixée dans un coin de l'écran.
+// Aucune couleur en dur : tokens `components.toast` (--dsl-toast-*), mêmes teintes que ui-message.
+
+:host {
+  position: fixed;
+  z-index: var(--dsl-toast-z-index);
+  width: min(var(--dsl-toast-width), calc(100vw - 2 * var(--dsl-toast-offset)));
+  // Le conteneur ne doit pas bloquer les clics sur la page là où il n'y a pas de notification.
+  pointer-events: none;
+}
+
+:host(.ui-toast-top-right) { top: var(--dsl-toast-offset); right: var(--dsl-toast-offset); }
+:host(.ui-toast-top-left) { top: var(--dsl-toast-offset); left: var(--dsl-toast-offset); }
+:host(.ui-toast-bottom-right) { bottom: var(--dsl-toast-offset); right: var(--dsl-toast-offset); }
+:host(.ui-toast-bottom-left) { bottom: var(--dsl-toast-offset); left: var(--dsl-toast-offset); }
+
+:host(.ui-toast-top-center),
+:host(.ui-toast-bottom-center) {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+:host(.ui-toast-top-center) { top: var(--dsl-toast-offset); }
+:host(.ui-toast-bottom-center) { bottom: var(--dsl-toast-offset); }
+
+.ui-toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsl-toast-gap);
+}
+
+.ui-toast-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--dsl-toast-gap);
+  padding: var(--dsl-toast-padding-y) var(--dsl-toast-padding-x);
+  border: 1px solid transparent;
+  border-radius: var(--dsl-toast-border-radius);
+  pointer-events: auto;
+  animation: ui-toast-enter var(--dsl-transition-duration) ease-out;
+}
+
+@each $severity in info, success, warn, error {
+  .ui-toast-#{$severity} {
+    background: var(--dsl-toast-#{$severity}-background);
+    border-color: var(--dsl-toast-#{$severity}-border-color);
+    color: var(--dsl-toast-#{$severity}-color);
+  }
+}
+
+.ui-toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-toast-summary,
+.ui-toast-detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-toast-summary {
+  font-weight: var(--dsl-toast-summary-font-weight);
+}
+
+.ui-toast-detail {
+  margin-block-start: 0.25rem;
+  font-size: var(--dsl-toast-detail-font-size);
+}
+
+.ui-toast-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+
+  svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+@keyframes ui-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-toast-item {
+    animation: none;
+  }
+}

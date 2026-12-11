@@ -36,3 +36,13 @@ export {
 export { Checkbox } from './lib/checkbox/checkbox';
 export { RadioButton } from './lib/radiobutton/radiobutton';
 export { Select } from './lib/select/select';
+export { Stepper, type StepContext } from './lib/stepper/stepper';
+export { Step } from './lib/stepper/step';
+export { Toast, type ToastPosition } from './lib/toast/toast';
+export {
+  DEFAULT_TOAST_LIFE,
+  ToastService,
+  type ToastItem,
+  type ToastMessage,
+  type ToastSeverity,
+} from './lib/toast/toast.service';

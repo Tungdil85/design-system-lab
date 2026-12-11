@@ -227,3 +227,51 @@ describe('Lumen — tokens du select', () => {
     expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
   });
 });
+
+// Étape 5 : ui-stepper et ui-toast.
+describe('Lumen — tokens du stepper', () => {
+  it.each([
+    'gap',
+    'separatorSize',
+    'separatorColor',
+    'separatorActiveColor',
+    'badgeSize',
+    'badgeBackground',
+    'badgeBorderColor',
+    'badgeColor',
+    'activeBadgeBackground',
+    'activeBadgeColor',
+    'completedBadgeBackground',
+    'completedBadgeColor',
+    'invalidColor',
+    'labelColor',
+    'activeLabelColor',
+    'panelPaddingY',
+  ])('déclare stepper.%s', (token) => {
+    expect(has(baseTokens(Lumen), `stepper.${token}`)).toBe(true);
+  });
+
+  it("n'écrit aucune couleur en dur", () => {
+    const values = flatten(preset.components?.['stepper'] ?? {}).map(([, v]) => String(v));
+    expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
+  });
+});
+
+describe('Lumen — tokens du toast', () => {
+  it.each(['width', 'offset', 'gap', 'paddingX', 'paddingY', 'borderRadius', 'summaryFontWeight', 'detailFontSize', 'zIndex'])(
+    'déclare toast.%s',
+    (token) => {
+      expect(has(baseTokens(Lumen), `toast.${token}`)).toBe(true);
+    },
+  );
+
+  it.each(['light', 'dark'])('déclare les 4 severities en %s', (scheme) => {
+    const toast = preset.components?.['toast'] as { colorScheme: Record<string, Record<string, unknown>> };
+    expect(Object.keys(toast.colorScheme[scheme])).toEqual(['info', 'success', 'warn', 'error']);
+  });
+
+  it("n'écrit aucune couleur en dur", () => {
+    const values = flatten(preset.components?.['toast'] ?? {}).map(([, v]) => String(v));
+    expect(values.filter((v) => /#|rgb|hsl/.test(v))).toEqual([]);
+  });
+});

@@ -1,0 +1,60 @@
+<nav class="ui-stepper-nav" [attr.aria-label]="ariaLabel()">
+  <ol class="ui-stepper-list">
+    @for (step of steps(); track step; let i = $index; let last = $last) {
+      <li
+        class="ui-stepper-item"
+        [class.ui-stepper-item-active]="i === activeIndex()"
+        [class.ui-stepper-item-passed]="i < activeIndex()"
+        [class.ui-stepper-item-completed]="step.completed()"
+        [class.ui-stepper-item-invalid]="step.invalid()"
+      >
+        <button
+          #header
+          type="button"
+          class="ui-stepper-header"
+          [id]="headerId(i)"
+          [attr.aria-current]="i === activeIndex() ? 'step' : null"
+          [attr.aria-controls]="i === activeIndex() ? panelId : null"
+          [disabled]="!isReachable(i)"
+          (click)="selectFromHeader(i)"
+          (keydown)="onHeaderKeydown($event, i)"
+        >
+          <!-- La pastille est décorative : l'état est dit en toutes lettres juste après, pour les lecteurs d'écran. -->
+          <span class="ui-stepper-badge" aria-hidden="true">
+            @if (step.invalid()) {
+              !
+            } @else if (step.completed() && i !== activeIndex()) {
+              <svg viewBox="0 0 24 24" focusable="false"><path [attr.d]="checkIcon" /></svg>
+            } @else {
+              {{ i + 1 }}
+            }
+          </span>
+          <span class="ui-stepper-label">{{ step.label() }}</span>
+          @if (step.invalid()) {
+            <span class="ui-stepper-sr-only">(erreur)</span>
+          } @else if (step.completed()) {
+            <span class="ui-stepper-sr-only">(terminée)</span>
+          }
+        </button>
+        @if (!last) {
+          <span class="ui-stepper-separator" aria-hidden="true"></span>
+        }
+      </li>
+    }
+  </ol>
+</nav>
+
+@if (activeStep(); as step) {
+  <div
+    #panel
+    class="ui-stepper-panel"
+    role="region"
+    tabindex="-1"
+    [id]="panelId"
+    [attr.aria-labelledby]="headerId(activeIndex())"
+  >
+    @if (step.content(); as content) {
+      <ng-container [ngTemplateOutlet]="content" [ngTemplateOutletContext]="context()" />
+    }
+  </div>
+}

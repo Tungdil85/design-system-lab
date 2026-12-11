@@ -1,7 +1,8 @@
 import { JsonPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Button, ButtonSeverity, Checkbox, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity, provideErrorMessages, RadioButton, Select } from '@dsl/ui';
+import { Button, ButtonSeverity, Checkbox, DslTheme, FieldError, FloatLabel, InputText, Message, MessageSeverity, provideErrorMessages, RadioButton, Select, Step, Stepper, ToastService, type ToastSeverity } from '@dsl/ui';
 
 /**
  * Validateur de GROUPE pour des cases à cocher : au plus `max` valeurs cochées.
@@ -19,7 +20,7 @@ const maxSelection =
   providers: [
     provideErrorMessages({ maxSelection: (error) => `${(error as { max: number }).max} ateliers maximum` }),
   ],
-  imports: [Button, Checkbox, FieldError, FloatLabel, InputText, JsonPipe, Message, RadioButton, ReactiveFormsModule, Select],
+  imports: [Button, Checkbox, FieldError, FloatLabel, InputText, JsonPipe, Message, RadioButton, ReactiveFormsModule, Select, Step, Stepper],
   templateUrl: './components.html',
   styleUrl: './components.scss',
 })
@@ -134,6 +135,42 @@ export class Components {
   protected readonly selectDone = signal(false);
   protected onSelectSubmit() {
     this.selectDone.set(this.selectForm.valid);
+  }
+
+  /** Démo stepper : 3 étapes, mode linéaire, chaque étape « completed » quand son mini-formulaire est valide. */
+  protected readonly wizardStep = signal<unknown>('who');
+  protected readonly wizardLinear = signal(true);
+  protected readonly wizard = new FormGroup({
+    who: new FormGroup({ name: new FormControl('', { nonNullable: true, validators: Validators.required }) }),
+    ticket: new FormGroup({ ticket: new FormControl<string | null>(null, Validators.required) }),
+  });
+  /** Signal mis à jour par les valueChanges : les inputs [completed] du stepper restent réactifs. */
+  protected readonly wizardValid = signal({ who: false, ticket: false });
+  constructor() {
+    this.wizard.valueChanges.pipe(takeUntilDestroyed()).subscribe(() =>
+      this.wizardValid.set({ who: this.wizard.controls.who.valid, ticket: this.wizard.controls.ticket.valid }),
+    );
+  }
+  /** Avance seulement si l'étape est valide ; sinon affiche ses erreurs. */
+  protected nextIfValid(group: FormGroup, next: () => void) {
+    if (group.valid) next();
+    else group.markAllAsTouched();
+  }
+
+  /** Démo toast : un bouton par severity, un sticky, et tout effacer. */
+  protected readonly toast = inject(ToastService);
+  protected readonly toastSeverities: ToastSeverity[] = ['info', 'success', 'warn', 'error'];
+  protected showToast(severity: ToastSeverity) {
+    this.toast.add({ severity, summary: `Notification ${severity}`, detail: 'Disparaît après 3 secondes (pause au survol).' });
+  }
+  protected submitWizard() {
+    this.toast.add({
+      severity: 'success',
+      summary: 'Inscription envoyée',
+      detail: `Merci ${this.wizard.controls.who.controls.name.value} !`,
+    });
+    this.wizard.reset();
+    this.wizardStep.set('who');
   }
 
   /** Démo du type="submit" : compte les soumissions du formulaire. */

@@ -1,0 +1,22 @@
+<section class="ui-toast-region" aria-live="polite" aria-relevant="additions text" [attr.aria-label]="ariaLabel()">
+  @for (toast of service.toasts(); track toast.id) {
+    <div
+      class="ui-toast-item"
+      [class]="'ui-toast-' + toast.severity"
+      (mouseenter)="service.pause(toast.id)"
+      (mouseleave)="service.resume(toast.id)"
+      (focusin)="service.pause(toast.id)"
+      (focusout)="service.resume(toast.id)"
+    >
+      <div class="ui-toast-content">
+        <p class="ui-toast-summary">{{ toast.summary }}</p>
+        @if (toast.detail) {
+          <p class="ui-toast-detail">{{ toast.detail }}</p>
+        }
+      </div>
+      <button type="button" class="ui-toast-close" aria-label="Fermer la notification" (click)="service.remove(toast.id)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path [attr.d]="closeIcon" /></svg>
+      </button>
+    </div>
+  }
+</section>

@@ -444,5 +444,53 @@ export const Lumen = {
         dark: { optionFocusBackground: '{surface.800}' },
       },
     },
+    stepper: {
+      // L'en-tête : une pastille numérotée + un libellé par étape, reliés par un trait.
+      gap: '0.5rem',
+      separatorSize: '2px',
+      separatorColor: '{content.borderColor}',
+      separatorActiveColor: '{primary.color}',
+      badgeSize: '2rem',
+      badgeFontWeight: '600',
+      badgeBackground: '{content.background}',
+      badgeBorderColor: '{content.borderColor}',
+      badgeColor: '{text.mutedColor}',
+      activeBadgeBackground: '{primary.color}',
+      activeBadgeColor: '{primary.contrastColor}',
+      completedBadgeBackground: '{highlight.background}',
+      completedBadgeColor: '{highlight.color}',
+      invalidColor: '{formField.invalidBorderColor}',
+      labelColor: '{text.mutedColor}',
+      activeLabelColor: '{text.color}',
+      headerPadding: '0.5rem',
+      headerBorderRadius: '{borderRadius.md}',
+      panelPaddingY: '1.5rem',
+    },
+    toast: {
+      width: '22rem',
+      offset: '1.25rem',
+      gap: '0.75rem',
+      paddingX: '1rem',
+      paddingY: '0.75rem',
+      borderRadius: '{borderRadius.md}',
+      summaryFontWeight: '600',
+      detailFontSize: '0.875rem',
+      zIndex: '1100',
+      // Mêmes teintes que ui-message : une notification est un message qui flotte.
+      colorScheme: {
+        light: {
+          info: { background: '{blue.50}', borderColor: '{blue.200}', color: '{blue.700}' },
+          success: { background: '{emerald.50}', borderColor: '{emerald.200}', color: '{emerald.700}' },
+          warn: { background: '{amber.50}', borderColor: '{amber.200}', color: '{amber.700}' },
+          error: { background: '{red.50}', borderColor: '{red.200}', color: '{red.700}' },
+        },
+        dark: {
+          info: { background: '{blue.950}', borderColor: '{blue.800}', color: '{blue.300}' },
+          success: { background: '{emerald.950}', borderColor: '{emerald.800}', color: '{emerald.300}' },
+          warn: { background: '{amber.950}', borderColor: '{amber.800}', color: '{amber.300}' },
+          error: { background: '{red.950}', borderColor: '{red.800}', color: '{red.300}' },
+        },
+      },
+    },
   }
 } satisfies Preset;

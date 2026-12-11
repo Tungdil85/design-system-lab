@@ -465,3 +465,88 @@
     <ui-select [options]="shirtSizes" placeholder="Invalide" invalid />
   </div>
 </section>
+
+
+<!-- ================================================================ STEPPER -->
+<section aria-labelledby="stepper-title">
+  <h2 id="stepper-title">Stepper</h2>
+  <p class="hint">
+    <code>[(value)]</code> = étape courante. En mode <code>linear</code>, une étape de l'en-tête n'est cliquable que si
+    les précédentes sont <code>completed</code>. Clavier : Tab jusqu'à l'en-tête, flèches gauche / droite, Entrée.
+  </p>
+  <div class="demo-row">
+    <label class="demo-check">
+      <input type="checkbox" [checked]="wizardLinear()" (change)="wizardLinear.set(!wizardLinear())" /> Mode linéaire
+    </label>
+    <span class="hint">Étape courante : <code>{{ wizardStep() | json }}</code></span>
+  </div>
+
+  <ui-stepper [(value)]="wizardStep" [linear]="wizardLinear()" ariaLabel="Étapes de l'inscription">
+    <ui-step value="who" label="Participant" [completed]="wizardValid().who">
+      <ng-template let-next="next">
+        <div class="demo-form" [formGroup]="wizard.controls.who">
+          <ui-floatlabel variant="on">
+            <input uiInputText fluid id="wz-name" formControlName="name" placeholder=" " aria-describedby="wz-name-error" />
+            <label for="wz-name">Nom</label>
+          </ui-floatlabel>
+          <ui-field-error id="wz-name-error" [control]="wizard.controls.who.controls.name" />
+          <div class="demo-row">
+            <ui-button label="Suivant" icon="arrow-right" iconPos="right" (click)="nextIfValid(wizard.controls.who, next)" />
+          </div>
+        </div>
+      </ng-template>
+    </ui-step>
+
+    <ui-step value="ticket" label="Billet" [completed]="wizardValid().ticket">
+      <ng-template let-next="next" let-prev="prev">
+        <div class="demo-form" [formGroup]="wizard.controls.ticket">
+          <fieldset class="demo-fieldset" aria-describedby="wz-ticket-error">
+            <legend>Billet</legend>
+            @for (ticket of tickets; track ticket.value) {
+              <div class="demo-check">
+                <ui-radiobutton name="wz-ticket" [value]="ticket.value" [inputId]="'wz-' + ticket.value" formControlName="ticket" />
+                <label [for]="'wz-' + ticket.value">{{ ticket.label }}</label>
+              </div>
+            }
+            <ui-field-error id="wz-ticket-error" [control]="wizard.controls.ticket.controls.ticket" />
+          </fieldset>
+          <div class="demo-row">
+            <ui-button severity="secondary" variant="outlined" label="Précédent" icon="arrow-left" (click)="prev()" />
+            <ui-button label="Suivant" icon="arrow-right" iconPos="right" (click)="nextIfValid(wizard.controls.ticket, next)" />
+          </div>
+        </div>
+      </ng-template>
+    </ui-step>
+
+    <ui-step value="recap" label="Récapitulatif">
+      <ng-template let-prev="prev" let-activate="activate">
+        <p>
+          <strong>{{ wizard.controls.who.controls.name.value || '—' }}</strong>, billet
+          <strong>{{ wizard.controls.ticket.controls.ticket.value ?? '—' }}</strong>.
+          <ui-button variant="text" size="small" label="Modifier le nom" (click)="activate('who')" />
+        </p>
+        <div class="demo-row">
+          <ui-button severity="secondary" variant="outlined" label="Précédent" icon="arrow-left" (click)="prev()" />
+          <ui-button label="Envoyer" icon="check" (click)="submitWizard()" />
+        </div>
+      </ng-template>
+    </ui-step>
+  </ui-stepper>
+</section>
+
+
+<!-- ================================================================ TOAST -->
+<section aria-labelledby="toast-title">
+  <h2 id="toast-title">Toast</h2>
+  <p class="hint">
+    <code>ToastService.add()</code> depuis n'importe où ; <code>&lt;ui-toast /&gt;</code> est posé une fois dans
+    <code>app.html</code>. Région <code>aria-live="polite"</code> : annoncé sans voler le focus. Pause au survol / focus.
+  </p>
+  <div class="demo-row">
+    @for (severity of toastSeverities; track severity) {
+      <ui-button [severity]="severity === 'error' ? 'danger' : severity === 'warn' ? 'secondary' : severity === 'info' ? 'primary' : 'success'" [label]="severity" (click)="showToast(severity)" />
+    }
+    <ui-button severity="secondary" variant="outlined" label="Sticky" (click)="toast.add({ severity: 'warn', summary: 'Reste affiché', detail: 'Fermer avec ×.', sticky: true })" />
+    <ui-button severity="secondary" variant="text" label="Tout effacer" (click)="toast.clear()" />
+  </div>
+</section>
