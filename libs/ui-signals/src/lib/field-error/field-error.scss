@@ -1,0 +1,8 @@
+// Bloc sous le champ, avec un petit espace. Vide (pas d'erreur) : il ne prend aucune place.
+:host {
+  display: block;
+}
+
+:host:not(:empty) {
+  margin-block-start: 0.25rem;
+}

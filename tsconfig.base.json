@@ -20,6 +20,9 @@
     "paths": {
       "@dsl/ui": [
         "./libs/ui/src/index.ts"
+      ],
+      "@dsl/ui-signals": [
+        "./libs/ui-signals/src/index.ts"
       ]
     }
   },

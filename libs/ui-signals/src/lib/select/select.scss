@@ -1,0 +1,191 @@
+// ui-select. Le DÉCLENCHEUR : un <button role="combobox"> habillé comme un inputText :
+// il réutilise les tokens SÉMANTIQUES formField (fond, bordure, padding, tailles), et ne prend dans
+// `components.select` (--dsl-select-*) que ce qui lui est propre (chevron, espacement).
+
+:host {
+  position: relative; // le bouton × est posé par-dessus le déclencheur
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+:host(.ui-select-fluid) {
+  display: flex;
+  width: 100%;
+}
+
+.ui-select-trigger {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--dsl-select-gap);
+  min-width: 10rem;
+  margin: 0;
+  font: inherit; // un <button> n'hérite pas de la police de la page
+  font-size: var(--dsl-form-field-font-size);
+  line-height: 1.5;
+  text-align: start;
+  padding: var(--dsl-form-field-padding-y) var(--dsl-form-field-padding-x);
+  background: var(--dsl-form-field-background);
+  color: var(--dsl-form-field-color);
+  border: 1px solid var(--dsl-form-field-border-color);
+  border-radius: var(--dsl-form-field-border-radius);
+  cursor: pointer;
+  transition:
+    background-color var(--dsl-transition-duration),
+    border-color var(--dsl-transition-duration),
+    color var(--dsl-transition-duration);
+
+  &:enabled:hover {
+    border-color: var(--dsl-form-field-hover-border-color);
+  }
+
+  // La bordure prend la couleur du focus ; l'anneau :focus-visible vient déjà de base.scss.
+  &:enabled:focus {
+    border-color: var(--dsl-form-field-focus-border-color);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+// Le texte affiché : coupé proprement s'il est trop long (un label de pays peut l'être).
+.ui-select-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ui-select-placeholder {
+  color: var(--dsl-form-field-placeholder-color);
+}
+
+.ui-select-dropdown-icon {
+  flex-shrink: 0;
+  width: var(--dsl-select-dropdown-icon-size);
+  height: var(--dsl-select-dropdown-icon-size);
+  fill: none;
+  stroke: var(--dsl-select-dropdown-icon-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// --- Invalide : plus spécifique que :hover / :focus, la bordure rouge gagne ------
+:host(.ui-invalid) .ui-select-trigger,
+:host(.ui-invalid) .ui-select-trigger:enabled:hover,
+:host(.ui-invalid) .ui-select-trigger:enabled:focus {
+  border-color: var(--dsl-form-field-invalid-border-color);
+}
+
+// --- Désactivé --------------------------------------------------------------------
+:host(.ui-select-disabled) {
+  opacity: var(--dsl-disabled-opacity);
+}
+
+// --- Bouton × (showClear) -------------------------------------------------------------
+// Un <button> ne peut pas en contenir un autre : le × est un FRÈRE du déclencheur, posé par-dessus,
+// juste avant le chevron. Le déclencheur réserve sa place (padding) pour que le texte ne passe pas dessous.
+:host(.ui-select-clearable) .ui-select-trigger {
+  padding-inline-end: calc(var(--dsl-form-field-padding-x) + var(--dsl-select-dropdown-icon-size) * 2 + var(--dsl-select-gap) * 2);
+}
+
+.ui-select-clear {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(var(--dsl-form-field-padding-x) + var(--dsl-select-dropdown-icon-size) + var(--dsl-select-gap));
+  margin-block: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--dsl-select-dropdown-icon-size) + 0.25rem);
+  height: calc(var(--dsl-select-dropdown-icon-size) + 0.25rem);
+  padding: 0;
+  border: 0;
+  border-radius: var(--dsl-border-radius-sm);
+  background: transparent;
+  cursor: pointer;
+
+  svg {
+    width: var(--dsl-select-dropdown-icon-size);
+    height: var(--dsl-select-dropdown-icon-size);
+    fill: none;
+    stroke: var(--dsl-select-clear-icon-color);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  &:hover svg {
+    stroke: var(--dsl-form-field-color);
+  }
+}
+
+// Le chevron pivote quand la liste est ouverte.
+.ui-select-dropdown-icon {
+  transition: transform var(--dsl-transition-duration);
+}
+
+:host(.ui-select-open) .ui-select-dropdown-icon {
+  transform: rotate(180deg);
+}
+
+:host(.ui-select-open) .ui-select-trigger {
+  border-color: var(--dsl-form-field-focus-border-color);
+}
+
+// --- La liste (overlay) ------------------------------------------------------------------
+// Rendue dans le conteneur d'overlay du CDK, HORS de l'hôte : mais elle vient de NOTRE template,
+// donc l'encapsulation émulée s'applique quand même à ces sélecteurs.
+.ui-select-overlay {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: var(--dsl-select-overlay-max-height);
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--dsl-select-overlay-padding);
+  list-style: none;
+  background: var(--dsl-select-overlay-background);
+  color: var(--dsl-select-overlay-color);
+  border: 1px solid var(--dsl-select-overlay-border-color);
+  border-radius: var(--dsl-select-overlay-border-radius);
+  font-size: var(--dsl-form-field-font-size);
+}
+
+.ui-select-option,
+.ui-select-empty {
+  padding: var(--dsl-select-option-padding-y) var(--dsl-select-option-padding-x);
+  border-radius: var(--dsl-select-option-border-radius);
+  line-height: 1.5;
+}
+
+.ui-select-option {
+  cursor: pointer;
+}
+
+.ui-select-empty {
+  color: var(--dsl-text-muted-color);
+}
+
+// Active (clavier ou survol) : teinte neutre. Sélectionnée : surlignage primaire. Les deux se cumulent.
+.ui-select-option-focused {
+  background: var(--dsl-select-option-focus-background);
+}
+
+.ui-select-option-selected {
+  background: var(--dsl-select-option-selected-background);
+  color: var(--dsl-select-option-selected-color);
+}
+
+.ui-select-option-selected.ui-select-option-focused {
+  outline: 1px solid var(--dsl-select-option-selected-color);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-select-trigger,
+  .ui-select-dropdown-icon {
+    transition: none;
+  }
+}

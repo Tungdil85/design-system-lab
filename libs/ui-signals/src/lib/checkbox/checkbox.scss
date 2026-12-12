@@ -1,0 +1,89 @@
+// La case : un VRAI <input type="checkbox"> invisible, posé PAR-DESSUS une case dessinée.
+// L'input natif garde tout ce que le navigateur fait déjà bien : focus clavier, barre d'espace,
+// lien avec <label for>, annonce « case à cocher, cochée » par le lecteur d'écran.
+// Aucune couleur en dur : tokens `components.checkbox` (--dsl-checkbox-*).
+
+:host {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--dsl-checkbox-size);
+  height: var(--dsl-checkbox-size);
+  vertical-align: middle;
+}
+
+// Invisible mais présent, et il couvre toute la case : c'est LUI qui reçoit le clic.
+.ui-checkbox-input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+// La case dessinée, sous l'input.
+.ui-checkbox-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--dsl-checkbox-border-color);
+  border-radius: var(--dsl-checkbox-border-radius);
+  background: var(--dsl-checkbox-background);
+  color: var(--dsl-checkbox-icon-color);
+  transition:
+    background-color var(--dsl-transition-duration),
+    border-color var(--dsl-transition-duration);
+}
+
+.ui-checkbox-icon {
+  width: var(--dsl-checkbox-icon-size);
+  height: var(--dsl-checkbox-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Survol : seulement si la case est utilisable.
+:host(:not(.ui-checkbox-disabled)) .ui-checkbox-input:hover + .ui-checkbox-box {
+  border-color: var(--dsl-checkbox-hover-border-color);
+}
+
+// Le focus est sur l'input INVISIBLE : on dessine donc l'anneau sur la case visible, à côté.
+// (même tokens que le :focus-visible global de base.scss)
+.ui-checkbox-input:focus-visible + .ui-checkbox-box {
+  outline: var(--dsl-focus-ring-width) var(--dsl-focus-ring-style) var(--dsl-focus-ring-color);
+  outline-offset: var(--dsl-focus-ring-offset);
+}
+
+// --- Cochée --------------------------------------------------------------------
+:host(.ui-checkbox-checked) .ui-checkbox-box {
+  background: var(--dsl-checkbox-checked-background);
+  border-color: var(--dsl-checkbox-checked-border-color);
+}
+
+:host(.ui-checkbox-checked:not(.ui-checkbox-disabled)) .ui-checkbox-input:hover + .ui-checkbox-box {
+  background: var(--dsl-checkbox-checked-hover-background);
+  border-color: var(--dsl-checkbox-checked-hover-background);
+}
+
+// --- Invalide (après checked : la bordure rouge reste visible même cochée) ------
+:host(.ui-invalid) .ui-checkbox-box {
+  border-color: var(--dsl-checkbox-invalid-border-color);
+}
+
+// --- Désactivée ------------------------------------------------------------------
+:host(.ui-checkbox-disabled) {
+  opacity: var(--dsl-disabled-opacity);
+}
