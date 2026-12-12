@@ -8,11 +8,12 @@
   [attr.aria-expanded]="open()"
   [attr.aria-controls]="open() ? listboxId : null"
   [attr.aria-activedescendant]="activeId()"
-  [attr.aria-invalid]="invalid() || null"
-  [disabled]="isDisabled()"
+  [attr.aria-invalid]="showInvalid() || null"
+  [attr.aria-required]="required() || null"
+  [disabled]="disabled()"
   (click)="toggle()"
   (keydown)="onKeydown($event)"
-  (blur)="onTouched()"
+  (blur)="touch.emit()"
 >
   <span class="ui-select-label" [class.ui-select-placeholder]="!filled()">{{ selectedLabel() ?? placeholder() }}</span>
   <svg class="ui-select-dropdown-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

@@ -1,10 +1,14 @@
-import { DestroyRef, Directive, OnInit, booleanAttribute, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormGroupDirective, NgControl, NgForm } from '@angular/forms';
-import { EMPTY, Observable, merge } from 'rxjs';
+import { booleanAttribute, computed, Directive, input } from '@angular/core';
 
 export type InputTextSize = 'small' | 'large';
 
+/**
+ * Champ texte, version Signal Forms.
+ *
+ * Aucun contrat à implémenter : l'<input> est NATIF, `[formField]` gère déjà sa valeur, son `disabled` et le
+ * touched au blur. Et comme pour un composant `FormUiControl`, `[formField]` remplit TOUT SEUL les inputs de la
+ * directive qui portent les noms du contrat : `invalid` et `touched`. Plus de NgControl, de ngOnInit, de RxJS.
+ */
 @Directive({
   selector: 'input[uiInputText]',
   host: {
@@ -17,39 +21,20 @@ export type InputTextSize = 'small' | 'large';
     '[attr.aria-invalid]': 'isInvalid() || null',
   },
 })
-export class InputText implements OnInit {
+export class InputText {
   /** `uiSize` et pas `size` : `size` est déjà un attribut natif de <input> (largeur en caractères). */
   readonly uiSize = input<InputTextSize>();
   readonly fluid = input(false, { transform: booleanAttribute });
-  /** Force l'état invalide (sinon, il est déduit du formControl s'il y en a un). */
-  readonly invalid = input(false, { transform: booleanAttribute });
-
   /**
-   * Le formControl / formControlName / ngModel posé sur CE <input> (`self`), s'il existe (`optional`).
-   * NgControl est leur classe parente commune : une seule injection couvre les trois.
+   * Rempli par `[formField]`. Sans formulaire, posé à la main. (Avec `[formField]`, le poser à la main est
+   * refusé à la compilation : NG8022 — l'état vient du champ.)
    */
-  private readonly ngControl = inject(NgControl, { optional: true, self: true });
-  private readonly destroyRef = inject(DestroyRef);
+  readonly invalid = input(false, { transform: booleanAttribute });
+  /**
+   * Rempli par `[formField]`. Vrai par défaut : sans formulaire, `invalid` s'affiche tout de suite ; avec un
+   * formulaire, seulement une fois le champ quitté — ou après `submit()`, qui marque tout comme touched.
+   */
+  readonly touched = input(true, { transform: booleanAttribute });
 
-  /** Le formulaire parent, s'il y en a un : après soumission, on montre les erreurs même sans touched. */
-  private readonly form = inject(FormGroupDirective, { optional: true }) ?? inject(NgForm, { optional: true });
-  private readonly submits: Observable<unknown> = this.form?.ngSubmit ?? EMPTY;
-
-  /** Copie en signal de l'état « à montrer en rouge » du contrôle (un FormControl n'est pas un signal). */
-  private readonly controlInvalid = signal(false);
-
-  protected readonly isInvalid = computed(() => this.invalid() || this.controlInvalid());
-
-  ngOnInit() {
-    // Pas dans le constructeur : avec formControlName, `control` n'est résolu qu'après la création
-    // de la directive (il faut le nom + le formGroup parent). En ngOnInit, il est prêt.
-    const control = this.ngControl?.control;
-    if (!control) return;
-
-    // Même règle que ui-field-error : rouge si invalide ET (touché OU formulaire soumis).
-    const sync = () => this.controlInvalid.set(control.invalid && (control.touched || !!this.form?.submitted));
-    sync();
-    // `events` émet à chaque changement de valeur, statut, touched, pristine… (y compris markAllAsTouched()).
-    merge(control.events, this.submits).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(sync);
-  }
+  protected readonly isInvalid = computed(() => this.invalid() && this.touched());
 }

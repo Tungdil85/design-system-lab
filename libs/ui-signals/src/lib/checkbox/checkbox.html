@@ -1,8 +1,15 @@
-
-<input type="checkbox" [attr.id]="inputId() || null" [checked]="checked()" [disabled]="computedDisabled()" 
-        [attr.aria-invalid]="invalid() || null" (change)="toggle($event)" 
-        (blur)="onTouched()" 
-class="ui-checkbox-input">
+<input
+  #native
+  type="checkbox"
+  class="ui-checkbox-input"
+  [attr.id]="inputId() || null"
+  [checked]="checked()"
+  [disabled]="disabled()"
+  [attr.aria-invalid]="showInvalid() || null"
+  [attr.aria-required]="required() || null"
+  (change)="toggle()"
+  (blur)="touch.emit()"
+/>
 
 <span class="ui-checkbox-box" aria-hidden="true">
   @if (checked()) {

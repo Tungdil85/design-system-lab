@@ -1,21 +1,22 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { email, form, FormField, FormRoot, required, submit } from '@angular/forms/signals';
 import { InputText } from './inputtext';
 
 // Mini-étape 1 : la directive ne fait que POSER une classe sur le vrai <input>.
-// Tout le reste (type, placeholder, formControl…) reste natif : c'est l'intérêt d'une directive.
+// Tout le reste (type, placeholder, [formField]…) reste natif : c'est l'intérêt d'une directive.
 
 @Component({
-  imports: [InputText, ReactiveFormsModule],
+  imports: [InputText, FormField],
   template: `
-    <input uiInputText id="email" type="email" placeholder="Email" autocomplete="email" [formControl]="email" />
+    <input uiInputText id="email" type="email" placeholder="Email" autocomplete="email" [formField]="form.email" />
     <input id="plain" />
     <div uiInputText id="not-an-input"></div>
   `,
 })
 class Host {
-  readonly email = new FormControl('ada@example.com', { nonNullable: true });
+  readonly model = signal({ email: 'ada@example.com' });
+  readonly form = form(this.model);
 }
 
 describe('InputText', () => {
@@ -48,13 +49,13 @@ describe('InputText', () => {
     expect(input.getAttribute('autocomplete')).toBe('email');
   });
 
-  it('fonctionne avec formControl sans ControlValueAccessor maison', async () => {
+  it('fonctionne avec [formField] sans aucun contrat à implémenter (<input> natif)', async () => {
     const { fixture, input } = await setup();
     expect(input.value).toBe('ada@example.com');
 
     input.value = 'grace@example.com';
     input.dispatchEvent(new Event('input'));
-    expect(fixture.componentInstance.email.value).toBe('grace@example.com');
+    expect(fixture.componentInstance.model().email).toBe('grace@example.com');
   });
 });
 
@@ -142,92 +143,106 @@ describe('InputText — options', () => {
   });
 });
 
-// Mini-étape 3 : invalid AUTOMATIQUE quand le champ porte un formControl / formControlName.
-// Règle (celle d'Optimus) : rouge si `control.invalid && control.touched` — pas avant que l'utilisateur
-// soit passé par le champ, sinon un formulaire vide s'afficherait tout rouge dès l'ouverture.
+// Invalid AUTOMATIQUE quand le champ porte un [formField] : la directive lit `FormField.state()`, déjà un signal.
+// Règle (celle d'Optimus) : rouge si invalide ET touché — pas avant que l'utilisateur soit passé par le champ.
+interface Signup {
+  name: string;
+  email: string;
+}
+
 @Component({
-  imports: [InputText, ReactiveFormsModule],
+  imports: [InputText, FormField, FormRoot],
   template: `
-    <input uiInputText id="standalone" [formControl]="standalone" />
-    <form [formGroup]="form" (ngSubmit)="(null)">
-      <input uiInputText id="named" formControlName="email" />
+    <form [formRoot]="form">
+      <input uiInputText id="name" [formField]="form.name" />
+      <input uiInputText id="email" [formField]="form.email" />
       <button type="submit">Envoyer</button>
     </form>
-    <input uiInputText id="forced" [formControl]="valid" invalid />
   `,
 })
 class FormsHost {
-  readonly standalone = new FormControl('', { nonNullable: true, validators: Validators.required });
-  readonly form = new FormGroup({
-    email: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.email] }),
-  });
-  readonly valid = new FormControl('ok', { nonNullable: true });
+  readonly model = signal<Signup>({ name: '', email: '' });
+  readonly form = form(
+    this.model,
+    (f) => {
+      required(f.name);
+      required(f.email);
+      email(f.email);
+    },
+    { submission: { action: async () => undefined } },
+  );
 }
 
-describe('InputText — état invalid automatique (NgControl)', () => {
+describe('InputText — état invalid automatique ([formField])', () => {
   const setup = async () => {
     const fixture = TestBed.createComponent(FormsHost);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     const get = (id: string) => el.querySelector(`#${id}`) as HTMLInputElement;
     const isRed = (id: string) => get(id).classList.contains('ui-invalid') && get(id).getAttribute('aria-invalid') === 'true';
-    return { fixture, host: fixture.componentInstance, get, isRed };
+    const type = async (id: string, value: string) => {
+      get(id).value = value;
+      get(id).dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    return { fixture, host: fixture.componentInstance, get, isRed, type };
   };
 
   it("n'est pas rouge à l'ouverture, même invalide (pas encore touché)", async () => {
     const { host, isRed } = await setup();
-    expect(host.standalone.invalid).toBe(true);
-    expect(isRed('standalone')).toBe(false);
+    expect(host.form.name().invalid()).toBe(true);
+    expect(isRed('name')).toBe(false);
   });
 
   it("devient rouge quand l'utilisateur quitte le champ vide (blur → touched)", async () => {
     const { fixture, get, isRed } = await setup();
-    get('standalone').dispatchEvent(new Event('blur'));
+    get('name').dispatchEvent(new Event('blur'));
     await fixture.whenStable();
-    expect(isRed('standalone')).toBe(true);
+    expect(isRed('name')).toBe(true);
   });
 
   it('redevient normal dès que la saisie rend le champ valide', async () => {
-    const { fixture, get, isRed } = await setup();
-    get('standalone').dispatchEvent(new Event('blur'));
+    const { fixture, get, isRed, type } = await setup();
+    get('name').dispatchEvent(new Event('blur'));
     await fixture.whenStable();
 
-    get('standalone').value = 'Ada';
-    get('standalone').dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    expect(isRed('standalone')).toBe(false);
+    await type('name', 'Ada');
+    expect(isRed('name')).toBe(false);
   });
 
-  it('réagit à markAllAsTouched() venant du code (ex. clic sur « Suivant »)', async () => {
+  it('réagit à markAsTouched() venant du code (ex. clic sur « Suivant »)', async () => {
     const { fixture, host, isRed } = await setup();
-    host.form.markAllAsTouched();
+    host.form().markAsTouched();
     await fixture.whenStable();
-    expect(isRed('named')).toBe(true);
+    expect(isRed('name')).toBe(true);
+    expect(isRed('email')).toBe(true);
   });
 
-  it('marche aussi avec formControlName (le contrôle est résolu plus tard que formControl)', async () => {
-    const { fixture, host, get, isRed } = await setup();
-    get('named').value = 'pas-un-email';
-    get('named').dispatchEvent(new Event('input'));
-    get('named').dispatchEvent(new Event('blur'));
+  it('suit la règle de format (email) et le modèle modifié par le code', async () => {
+    const { fixture, host, get, isRed, type } = await setup();
+    await type('email', 'pas-un-email');
+    get('email').dispatchEvent(new Event('blur'));
     await fixture.whenStable();
-    expect(isRed('named')).toBe(true);
+    expect(isRed('email')).toBe(true);
 
-    host.form.controls.email.setValue('ada@example.com');
+    host.model.update((m) => ({ ...m, email: 'ada@example.com' }));
     await fixture.whenStable();
-    expect(isRed('named')).toBe(false);
+    expect(isRed('email')).toBe(false);
   });
 
-  it('devient rouge après soumission du formulaire, même jamais touché (comme ui-field-error)', async () => {
+  it('devient rouge après soumission : submit() marque tout le formulaire comme touché', async () => {
     const { fixture, host, isRed } = await setup();
-    (fixture.nativeElement as HTMLElement).querySelector('button')?.click();
+    await submit(host.form);
     await fixture.whenStable();
-    expect(host.form.controls.email.touched).toBe(false);
-    expect(isRed('named')).toBe(true);
+    expect(isRed('name')).toBe(true);
   });
 
-  it("l'input invalid explicite garde la main, même si le contrôle est valide", async () => {
-    const { isRed } = await setup();
-    expect(isRed('forced')).toBe(true);
+  // Pas de cas « invalid forcé » : Angular REFUSE `invalid` posé à la main sur un élément qui porte
+  // [formField] (erreur de compilation NG8022) — l'état invalide vient du champ, nulle part ailleurs.
+
+  it('sans [formField] : pas d\'erreur, rien en rouge', async () => {
+    const fixture = TestBed.createComponent(OptionsHost);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#field')?.hasAttribute('aria-invalid')).toBe(false);
   });
 });

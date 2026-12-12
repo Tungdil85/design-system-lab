@@ -1,85 +1,56 @@
-import { booleanAttribute, Component, computed, DestroyRef, inject, Injector, input, signal } from '@angular/core';
-import { AbstractControl, ControlValueAccessor, NG_VALUE_ACCESSOR, NgControl } from '@angular/forms';
-import { RadioRegistry, RegisteredRadio } from './radio-registry';
+import { booleanAttribute, Component, computed, ElementRef, input, model, output, viewChild } from '@angular/core';
+import type { FormValueControl } from '@angular/forms/signals';
 
 /**
- * Bouton radio : plusieurs `ui-radiobutton` partagent un contrôle, chacun avec sa `value`.
- * Coché si et seulement si `valeur du contrôle === value()` ; un clic émet `value()`.
- * Même architecture que `ui-checkbox` : un vrai `<input type="radio">` invisible au-dessus d'un rond dessiné.
+ * Bouton radio, version Signal Forms (`FormValueControl`).
+ *
+ * Plusieurs `ui-radiobutton` sont liés au MÊME champ : `<ui-radiobutton [formField]="form.ticket" option="vip" />`.
+ * Le contrat réserve le nom `value` à la valeur du CHAMP (le `model()` lu et écrit par `[formField]`) : la valeur
+ * que CE bouton représente s'appelle donc `option` (c'était `value` dans la version ControlValueAccessor).
+ *
+ * Plus de `RadioRegistry` : tous les boutons lisent le même signal, donc quand l'un est choisi, les autres
+ * se décochent tout seuls (le piège « writeValue n'est pas rappelé sur les autres boutons » a disparu).
  */
 @Component({
   selector: 'ui-radiobutton',
   templateUrl: './radiobutton.html',
   styleUrl: './radiobutton.scss',
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: RadioButton, multi: true }],
   host: {
     class: 'ui-radiobutton',
-    '[class.ui-radiobutton-checked]': 'checked()',
-    '[class.ui-radiobutton-disabled]': 'isDisabled()',
-    '[class.ui-invalid]': 'invalid()',
+    '[class.ui-radiobutton-checked]': 'isChecked()',
+    '[class.ui-radiobutton-disabled]': 'disabled()',
+    '[class.ui-invalid]': 'showInvalid()',
   },
 })
-export class RadioButton implements ControlValueAccessor {
-  /** La valeur que CE bouton représente (et émet quand on le choisit). */
-  readonly value = input<unknown>();
-  /** Le `name` natif : regroupe les boutons pour le navigateur (flèches du clavier, un seul coché). */
-  readonly name = input<string>();
+export class RadioButton<T = unknown> implements FormValueControl<T | null> {
+  /** LE contrat : la valeur du groupe (du champ), lue ET écrite par `[formField]` (ou `[(value)]`). */
+  readonly value = model<T | null>(null);
+  /** La valeur que CE bouton représente (et écrit dans le champ quand on le choisit). */
+  readonly option = input.required<T>();
+
+  /** Le `name` natif (flèches du clavier, un seul coché) : fourni par `[formField]`, le même pour tout le groupe. */
+  readonly name = input('');
   readonly inputId = input<string>();
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  /** Fourni par `[formField]` ; vrai par défaut (un `[invalid]` posé à la main s'affiche tout de suite). */
+  readonly touched = input(true, { transform: booleanAttribute });
 
-  private readonly injector = inject(Injector);
-  private readonly registry = inject(RadioRegistry);
+  /** Émis au blur : `[formField]` passe alors le champ à touched. */
+  readonly touch = output<void>();
 
-  /** La valeur du GROUPE (celle du contrôle). */
-  private readonly model = signal<unknown>(null);
-  protected readonly checked = computed(() => this.model() === this.value());
+  /** Pas `checked` : le contrat FormValueControl INTERDIT ce nom (réservé à FormCheckboxControl). */
+  protected readonly isChecked = computed(() => this.value() === this.option());
+  protected readonly showInvalid = computed(() => this.invalid() && this.touched());
 
-  private readonly formDisabled = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
+  private readonly nativeInput = viewChild.required<ElementRef<HTMLInputElement>>('native');
 
-  private onChange: (value: unknown) => void = () => undefined;
-  protected onTouched: () => void = () => undefined;
-
-  /** Notre fiche dans le registre (des fonctions fléchées : `this` reste ce composant). */
-  private readonly registration: RegisteredRadio = {
-    formControl: () => this.formControl(),
-    syncGroupValue: (value) => this.model.set(value),
-  };
-
-  constructor() {
-    this.registry.add(this.registration);
-    inject(DestroyRef).onDestroy(() => this.registry.remove(this.registration));
+  focus(options?: FocusOptions): void {
+    this.nativeInput().nativeElement.focus(options);
   }
 
-  protected select(event: Event) {
-    const value = this.value();
-    this.model.set(value);
-    this.onChange(value);
-    this.registry.select(this.registration, value);
-    // Même garde-fou que la checkbox : si onChange a remis une autre valeur dans la foulée,
-    // le binding [checked] ne verrait « aucun changement » → on resynchronise l'input natif.
-    (event.target as HTMLInputElement).checked = this.checked();
-  }
-
-  /**
-   * Lu à la demande (pas `inject(NgControl)` dans le constructeur) : NgControl dépend de nous via
-   * NG_VALUE_ACCESSOR, nous injecter dans l'autre sens créerait un cycle.
-   */
-  private formControl(): AbstractControl | null {
-    return this.injector.get(NgControl, null, { self: true, optional: true })?.control ?? null;
-  }
-
-  writeValue(value: unknown): void {
-    this.model.set(value);
-  }
-  registerOnChange(fn: (value: unknown) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(isDisabled: boolean): void {
-    this.formDisabled.set(isDisabled);
+  protected select(): void {
+    this.value.set(this.option());
   }
 }

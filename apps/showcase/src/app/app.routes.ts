@@ -12,6 +12,12 @@ export const appRoutes: Route[] = [
     loadChildren: () => import('./pages/registration/registration.routes').then((m) => m.registrationRoutes),
   },
   {
+    // Le même wizard, en Signal Forms avec @dsl/ui-signals (la version Reactive Forms reste sur /register).
+    path: 'events/:eventId/register-signals',
+    loadChildren: () =>
+      import('./pages/registration-signals/registration.routes').then((m) => m.registrationRoutes),
+  },
+  {
     path: 'theme',
     loadComponent: () => import('./pages/theme/theme').then((m) => m.Theme),
   },

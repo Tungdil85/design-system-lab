@@ -11,11 +11,13 @@ import {
   inject,
   Injector,
   input,
+  model,
+  output,
   signal,
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import type { FormValueControl } from '@angular/forms/signals';
 import { ICONS } from '@dsl/ui';
 import { SelectOption } from './select-option';
 
@@ -30,6 +32,9 @@ function read(option: unknown, key: string | undefined): unknown {
 /**
  * Liste déroulante, API calquée sur Optimus : `options`, `optionLabel`, `optionValue`, `placeholder`, `showClear`.
  *
+ * Version Signal Forms (`FormValueControl`) : `value` est un `model()` lu et écrit par `[formField]`
+ * (ou `[(value)]` sans formulaire). Plus de ControlValueAccessor ni de `writeValue` / `registerOnChange`.
+ *
  * Accessibilité (pattern APG « select-only combobox ») :
  * - déclencheur = `<button role="combobox">` : focus, disabled, `<label for>` natifs ;
  * - la liste (`role="listbox"`) s'ouvre dans un overlay CDK ; le focus RESTE sur le bouton, l'option active est
@@ -40,18 +45,20 @@ function read(option: unknown, key: string | undefined): unknown {
   imports: [CdkConnectedOverlay, SelectOption],
   templateUrl: './select.html',
   styleUrl: './select.scss',
-  providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: Select, multi: true }],
   host: {
     class: 'ui-select',
     '[class.ui-select-filled]': 'filled()',
     '[class.ui-select-open]': 'open()',
-    '[class.ui-select-disabled]': 'isDisabled()',
+    '[class.ui-select-disabled]': 'disabled()',
     '[class.ui-select-clearable]': 'clearVisible()',
-    '[class.ui-invalid]': 'invalid()',
+    '[class.ui-invalid]': 'showInvalid()',
     '[class.ui-select-fluid]': 'fluid()',
   },
 })
-export class Select implements ControlValueAccessor {
+export class Select implements FormValueControl<unknown> {
+  /** LE contrat : la valeur choisie (celle de `optionValue`), lue ET écrite par `[formField]`. `null` = aucune. */
+  readonly value = model<unknown>(null);
+
   readonly options = input<readonly unknown[]>([]);
   /** Clé du texte affiché (`"name"`). Absente : l'option est affichée telle quelle. */
   readonly optionLabel = input<string>();
@@ -64,6 +71,9 @@ export class Select implements ControlValueAccessor {
   readonly emptyMessage = input('Aucune option');
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly invalid = input(false, { transform: booleanAttribute });
+  readonly required = input(false, { transform: booleanAttribute });
+  /** Fourni par `[formField]` ; vrai par défaut (un `[invalid]` posé à la main s'affiche tout de suite). */
+  readonly touched = input(true, { transform: booleanAttribute });
   readonly fluid = input(false, { transform: booleanAttribute });
 
   protected readonly chevronIcon = ICONS['chevron-down'];
@@ -81,11 +91,13 @@ export class Select implements ControlValueAccessor {
     return `${this.uid}-option-${index}`;
   }
 
-  /** La valeur brute du contrôle. Le label affiché en est DÉRIVÉ : si les options arrivent après, il suit. */
-  private readonly model = signal<unknown>(null);
+  /** Émis au blur du déclencheur : `[formField]` passe alors le champ à touched. */
+  readonly touch = output<void>();
+
+  /** Le label affiché est DÉRIVÉ de la valeur : si les options arrivent après, il suit. */
   protected readonly selectedIndex = computed(() => {
-    const model = this.model();
-    return this.options().findIndex((option) => this.valueOf(option) === model);
+    const value = this.value() ?? null;
+    return this.options().findIndex((option) => this.valueOf(option) === value);
   });
   protected readonly filled = computed(() => this.selectedIndex() !== -1);
   protected readonly selectedLabel = computed(() => {
@@ -93,9 +105,8 @@ export class Select implements ControlValueAccessor {
     return index === -1 ? null : this.labelOf(this.options()[index]);
   });
 
-  private readonly formDisabled = signal(false);
-  protected readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
-  protected readonly clearVisible = computed(() => this.showClear() && this.filled() && !this.isDisabled());
+  protected readonly showInvalid = computed(() => this.invalid() && this.touched());
+  protected readonly clearVisible = computed(() => this.showClear() && this.filled() && !this.disabled());
 
   protected readonly open = signal(false);
   /** Id de l'option active (pour aria-activedescendant) : le key manager n'est pas réactif, on le recopie ici. */
@@ -116,18 +127,15 @@ export class Select implements ControlValueAccessor {
     .withTypeAhead(200)
     .withWrap(false);
 
-  private onChange: (value: unknown) => void = () => undefined;
-  protected onTouched: () => void = () => undefined;
-
   constructor() {
     const sub = this.keyManager.change.subscribe((index) => this.activeId.set(this.optionId(index)));
     inject(DestroyRef).onDestroy(() => {
       sub.unsubscribe();
       this.keyManager.destroy();
     });
-    // Désactivé pendant que la liste est ouverte (control.disable()) : on la ferme.
+    // Désactivé pendant que la liste est ouverte (règle disabled() du schéma) : on la ferme.
     effect(() => {
-      if (this.isDisabled()) this.close();
+      if (this.disabled()) this.close();
     });
   }
 
@@ -147,7 +155,7 @@ export class Select implements ControlValueAccessor {
   }
 
   private show() {
-    if (this.isDisabled() || this.open()) return;
+    if (this.disabled() || this.open()) return;
     this.open.set(true);
     // Les options n'existent qu'APRÈS le rendu de l'overlay : on attend ce rendu pour activer
     // l'option sélectionnée (ou la première), comme le demande le pattern APG.
@@ -178,18 +186,14 @@ export class Select implements ControlValueAccessor {
     const option = this.options()[index];
     if (option === undefined) return;
     const value = this.valueOf(option);
-    if (value !== this.model()) {
-      this.model.set(value);
-      this.onChange(value);
-    }
+    if (value !== this.value()) this.value.set(value);
     this.close();
     this.trigger().nativeElement.focus();
   }
 
   protected clear(event: Event) {
     event.stopPropagation();
-    this.model.set(null);
-    this.onChange(null);
+    this.value.set(null);
     this.close();
     this.trigger().nativeElement.focus();
   }
@@ -201,7 +205,7 @@ export class Select implements ControlValueAccessor {
   // --- Clavier (sur le déclencheur, qui garde le focus) ------------------------------
 
   protected onKeydown(event: KeyboardEvent) {
-    if (this.isDisabled()) return;
+    if (this.disabled()) return;
 
     if (!this.open()) {
       // Entrée / Espace / flèches ouvrent. preventDefault : sinon le <button> déclencherait AUSSI un clic,
@@ -241,18 +245,10 @@ export class Select implements ControlValueAccessor {
     }
   }
 
-  // --- ControlValueAccessor -----------------------------------------------------------
+  // --- Contrat FormUiControl ---------------------------------------------------------
 
-  writeValue(value: unknown): void {
-    this.model.set(value ?? null);
-  }
-  registerOnChange(fn: (value: unknown) => void): void {
-    this.onChange = fn;
-  }
-  registerOnTouched(fn: () => void): void {
-    this.onTouched = fn;
-  }
-  setDisabledState(isDisabled: boolean): void {
-    this.formDisabled.set(isDisabled);
+  /** Appelé par `focusBoundControl()` (ex. focus sur la 1re erreur après submit). */
+  focus(options?: FocusOptions): void {
+    this.trigger().nativeElement.focus(options);
   }
 }

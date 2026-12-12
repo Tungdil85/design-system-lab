@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { disabled, form, FormField, required } from '@angular/forms/signals';
 import { ICONS } from '@dsl/ui';
 import { Select } from './select';
 
@@ -29,7 +29,7 @@ const shownText = (fixture: ComponentFixture<unknown>, id: string) =>
   trigger(fixture, id).querySelector('.ui-select-label')?.textContent?.trim();
 
 @Component({
-  imports: [Select, ReactiveFormsModule],
+  imports: [Select, FormField],
   template: `
     <label for="country">Pays</label>
     <ui-select
@@ -38,13 +38,15 @@ const shownText = (fixture: ComponentFixture<unknown>, id: string) =>
       optionLabel="name"
       optionValue="code"
       placeholder="Choisir un pays"
-      [formControl]="country"
+      [formField]="form.country"
     />
   `,
 })
 class ObjectsHost {
   readonly countries = COUNTRIES;
-  readonly country = new FormControl<string | null>(null);
+  readonly model = signal<{ country: string | null }>({ country: null });
+  readonly locked = signal(false);
+  readonly form = form(this.model, (f) => disabled(f.country, { when: () => this.locked() }));
 }
 
 describe('Select — déclencheur (rendu)', () => {
@@ -101,24 +103,24 @@ describe('Select — déclencheur (rendu)', () => {
   });
 });
 
-describe('Select — writeValue (contrôle → affichage)', () => {
+describe('Select — modèle → affichage', () => {
   let fixture: ComponentFixture<ObjectsHost>;
-  let country: FormControl<string | null>;
+  let country: ObjectsHost['form']['country'];
 
   beforeEach(async () => {
     fixture = TestBed.createComponent(ObjectsHost);
-    country = fixture.componentInstance.country;
+    country = fixture.componentInstance.form.country;
     await fixture.whenStable();
   });
 
   it('optionValue="code" : la valeur "be" affiche le optionLabel "Belgique"', async () => {
-    country.setValue('be');
+    country().value.set('be');
     await fixture.whenStable();
     expect(shownText(fixture, 'country')).toBe('Belgique');
   });
 
   it("avec une valeur : classe ui-select-filled sur l'hôte, plus de ui-select-placeholder", async () => {
-    country.setValue('fr');
+    country().value.set('fr');
     await fixture.whenStable();
     expect(host(fixture, 'country').classList).toContain('ui-select-filled');
     expect(trigger(fixture, 'country').querySelector('.ui-select-label')?.classList).not.toContain(
@@ -127,41 +129,34 @@ describe('Select — writeValue (contrôle → affichage)', () => {
   });
 
   it('une valeur absente des options → placeholder, pas filled', async () => {
-    country.setValue('xx');
+    country().value.set('xx');
     await fixture.whenStable();
     expect(shownText(fixture, 'country')).toBe('Choisir un pays');
     expect(host(fixture, 'country').classList).not.toContain('ui-select-filled');
   });
 
   it('reset() → retour au placeholder', async () => {
-    country.setValue('ch');
+    country().value.set('ch');
     await fixture.whenStable();
-    country.reset();
+    country().value.set(null);
     await fixture.whenStable();
     expect(shownText(fixture, 'country')).toBe('Choisir un pays');
   });
 
-  it("n'émet rien quand le formulaire écrit (pas de boucle writeValue → onChange)", async () => {
-    let emitted = 0;
-    country.valueChanges.subscribe(() => emitted++);
-    country.setValue('fr'); // 1 émission : celle du setValue lui-même
-    await fixture.whenStable();
-    expect(emitted).toBe(1);
-  });
 });
 
 // Les options arrivent APRÈS la valeur (typique : liste chargée depuis une API).
 @Component({
-  imports: [Select, ReactiveFormsModule],
-  template: `<ui-select inputId="late" [options]="options()" optionLabel="name" optionValue="code" [formControl]="ctrl" />`,
+  imports: [Select, FormField],
+  template: `<ui-select inputId="late" [options]="options()" optionLabel="name" optionValue="code" [formField]="form.ctrl" />`,
 })
 class LateOptionsHost {
   readonly options = signal<Country[]>([]);
-  readonly ctrl = new FormControl<string | null>('ch');
+  readonly form = form(signal<{ ctrl: string | null }>({ ctrl: 'ch' }));
 }
 
 describe('Select — options chargées après la valeur', () => {
-  it('le label apparaît quand les options arrivent (computed, pas un calcul figé dans writeValue)', async () => {
+  it('le label apparaît quand les options arrivent (computed sur la valeur)', async () => {
     const fixture = TestBed.createComponent(LateOptionsHost);
     await fixture.whenStable();
     expect(host(fixture, 'late').classList).not.toContain('ui-select-filled');
@@ -177,17 +172,16 @@ describe('Select — options chargées après la valeur', () => {
 // - primitives (pas de optionLabel / optionValue) : l'option EST le label et la valeur ;
 // - optionLabel SANS optionValue : la valeur est l'OBJET entier.
 @Component({
-  imports: [Select, ReactiveFormsModule],
+  imports: [Select, FormField],
   template: `
-    <ui-select inputId="prim" [options]="sizes" [formControl]="size" />
-    <ui-select inputId="obj" [options]="countries" optionLabel="name" [formControl]="whole" />
+    <ui-select inputId="prim" [options]="sizes" [formField]="form.size" />
+    <ui-select inputId="obj" [options]="countries" optionLabel="name" [formField]="form.whole" />
   `,
 })
 class ShapesHost {
   readonly sizes = ['S', 'M', 'L'];
-  readonly size = new FormControl<string | null>('M');
   readonly countries = COUNTRIES;
-  readonly whole = new FormControl<Country | null>(COUNTRIES[2]);
+  readonly form = form(signal<{ size: string | null; whole: Country | null }>({ size: 'M', whole: COUNTRIES[2] }));
 }
 
 describe('Select — formes d\'options', () => {
@@ -207,7 +201,7 @@ describe('Select — formes d\'options', () => {
   });
 
   it("optionLabel sans optionValue : un objet ÉGAL mais pas IDENTIQUE n'est pas trouvé (===)", async () => {
-    fixture.componentInstance.whole.setValue({ code: 'ch', name: 'Suisse' });
+    fixture.componentInstance.form.whole().value.set({ code: 'ch', name: 'Suisse' });
     await fixture.whenStable();
     expect(host(fixture, 'obj').classList).not.toContain('ui-select-filled');
   });
@@ -215,30 +209,31 @@ describe('Select — formes d\'options', () => {
 
 describe('Select — états (disabled, touched, invalid, fluid)', () => {
   let fixture: ComponentFixture<ObjectsHost>;
-  let country: FormControl<string | null>;
+  let country: ObjectsHost['form']['country'];
 
   beforeEach(async () => {
     fixture = TestBed.createComponent(ObjectsHost);
-    country = fixture.componentInstance.country;
+    country = fixture.componentInstance.form.country;
     await fixture.whenStable();
   });
 
-  it('control.disable() désactive le bouton et grise le composant', async () => {
-    country.disable();
+  it('disabled() du schéma désactive le bouton et grise le composant', async () => {
+    fixture.componentInstance.locked.set(true);
     await fixture.whenStable();
     expect(trigger(fixture, 'country').disabled).toBe(true);
     expect(host(fixture, 'country').classList).toContain('ui-select-disabled');
 
-    country.enable();
+    fixture.componentInstance.locked.set(false);
     await fixture.whenStable();
     expect(trigger(fixture, 'country').disabled).toBe(false);
     expect(host(fixture, 'country').classList).not.toContain('ui-select-disabled');
   });
 
-  it('blur → touched', () => {
-    expect(country.touched).toBe(false);
+  it('blur → touched (output touch)', async () => {
+    expect(country().touched()).toBe(false);
     trigger(fixture, 'country').dispatchEvent(new Event('blur'));
-    expect(country.touched).toBe(true);
+    await fixture.whenStable();
+    expect(country().touched()).toBe(true);
   });
 });
 
@@ -283,18 +278,18 @@ describe('Select — inputs disabled / invalid / fluid', () => {
   });
 });
 
-// ngModel : writeValue est asynchrone → whenStable.
+// Sans formulaire : [(value)] sur un signal.
 @Component({
-  imports: [Select, FormsModule],
-  template: `<ui-select inputId="tpl" [options]="['S', 'M', 'L']" [(ngModel)]="size" />`,
+  imports: [Select],
+  template: `<ui-select inputId="tpl" [options]="['S', 'M', 'L']" [(value)]="size" />`,
 })
-class NgModelHost {
+class TwoWayHost {
   readonly size = signal('L');
 }
 
-describe('Select — ngModel', () => {
-  it('affiche la valeur liée par [(ngModel)]', async () => {
-    const fixture = TestBed.createComponent(NgModelHost);
+describe('Select — [(value)] sans formulaire', () => {
+  it('lit et suit le signal lié par [(value)]', async () => {
+    const fixture = TestBed.createComponent(TwoWayHost);
     await fixture.whenStable();
     expect(shownText(fixture, 'tpl')).toBe('L');
 
@@ -323,7 +318,7 @@ const key = (el: HTMLElement, k: string) => {
 
 describe('Select — liste (overlay)', () => {
   let fixture: ComponentFixture<ObjectsHost>;
-  let country: FormControl<string | null>;
+  let country: ObjectsHost['form']['country'];
   let button: HTMLButtonElement;
 
   const openList = async () => {
@@ -333,7 +328,7 @@ describe('Select — liste (overlay)', () => {
 
   beforeEach(async () => {
     fixture = TestBed.createComponent(ObjectsHost);
-    country = fixture.componentInstance.country;
+    country = fixture.componentInstance.form.country;
     await fixture.whenStable();
     button = trigger(fixture, 'country');
   });
@@ -361,14 +356,14 @@ describe('Select — liste (overlay)', () => {
     await openList();
     optionEls()[1].click();
     await fixture.whenStable();
-    expect(country.value).toBe('be');
+    expect(country().value()).toBe('be');
     expect(shownText(fixture, 'country')).toBe('Belgique');
     expect(listbox()).toBeNull();
     expect(document.activeElement).toBe(button);
   });
 
   it('marque l\'option sélectionnée : aria-selected="true" sur elle seule', async () => {
-    country.setValue('ch');
+    country().value.set('ch');
     await fixture.whenStable();
     await openList();
     expect(optionEls().map((o) => o.getAttribute('aria-selected'))).toEqual(['false', 'false', 'true']);
@@ -387,22 +382,22 @@ describe('Select — liste (overlay)', () => {
     document.body.click();
     await fixture.whenStable();
     expect(listbox()).toBeNull();
-    expect(country.value).toBeNull();
+    expect(country().value()).toBeNull();
   });
 
-  it('re-choisir la même option n\'émet pas de nouvelle valeur', async () => {
-    country.setValue('fr');
+  it('re-choisir la même option garde la valeur et ferme la liste', async () => {
+    country().value.set('fr');
     await fixture.whenStable();
-    let emitted = 0;
-    country.valueChanges.subscribe(() => emitted++);
     await openList();
     optionEls()[0].click();
-    expect(emitted).toBe(0);
+    await fixture.whenStable();
+    expect(country().value()).toBe('fr');
+    expect(listbox()).toBeNull();
   });
 
-  it('control.disable() pendant que la liste est ouverte la ferme', async () => {
+  it('disabled() du schéma pendant que la liste est ouverte la ferme', async () => {
     await openList();
-    country.disable();
+    fixture.componentInstance.locked.set(true);
     await fixture.whenStable();
     expect(listbox()).toBeNull();
   });
@@ -432,7 +427,7 @@ describe('Select — liste vide', () => {
 
 describe('Select — clavier', () => {
   let fixture: ComponentFixture<ObjectsHost>;
-  let country: FormControl<string | null>;
+  let country: ObjectsHost['form']['country'];
   let button: HTMLButtonElement;
 
   const press = async (k: string) => {
@@ -443,7 +438,7 @@ describe('Select — clavier', () => {
 
   beforeEach(async () => {
     fixture = TestBed.createComponent(ObjectsHost);
-    country = fixture.componentInstance.country;
+    country = fixture.componentInstance.form.country;
     await fixture.whenStable();
     button = trigger(fixture, 'country');
     button.focus();
@@ -463,7 +458,7 @@ describe('Select — clavier', () => {
   });
 
   it("à l'ouverture, active l'option SÉLECTIONNÉE s'il y en a une", async () => {
-    country.setValue('ch');
+    country().value.set('ch');
     await fixture.whenStable();
     await press('ArrowDown');
     expect(activeLabel()).toBe('Suisse');
@@ -492,7 +487,7 @@ describe('Select — clavier', () => {
     await press('ArrowDown');
     await press('ArrowDown');
     await press('Enter');
-    expect(country.value).toBe('be');
+    expect(country().value()).toBe('be');
     expect(listbox()).toBeNull();
     expect(button.hasAttribute('aria-activedescendant')).toBe(false);
   });
@@ -501,7 +496,7 @@ describe('Select — clavier', () => {
     await press('ArrowDown');
     await press('End');
     await press(' ');
-    expect(country.value).toBe('ch');
+    expect(country().value()).toBe('ch');
   });
 
   it('Échap ferme sans choisir', async () => {
@@ -509,14 +504,14 @@ describe('Select — clavier', () => {
     await press('ArrowDown');
     await press('Escape');
     expect(listbox()).toBeNull();
-    expect(country.value).toBeNull();
+    expect(country().value()).toBeNull();
   });
 
   it('Tab ferme sans choisir', async () => {
     await press('ArrowDown');
     await press('Tab');
     expect(listbox()).toBeNull();
-    expect(country.value).toBeNull();
+    expect(country().value()).toBeNull();
   });
 
   it('taper une lettre active l\'option qui commence par cette lettre (typeahead)', async () => {
@@ -544,11 +539,12 @@ describe('Select — clavier', () => {
 // =====================================================================================================
 
 @Component({
-  imports: [Select, ReactiveFormsModule],
-  template: `<ui-select inputId="clr" [options]="['S', 'M', 'L']" showClear [formControl]="size" />`,
+  imports: [Select, FormField],
+  template: `<ui-select inputId="clr" [options]="['S', 'M', 'L']" showClear [formField]="form.size" />`,
 })
 class ClearHost {
-  readonly size = new FormControl<string | null>('M');
+  readonly locked = signal(false);
+  readonly form = form(signal<{ size: string | null }>({ size: 'M' }), (f) => disabled(f.size, { when: () => this.locked() }));
 }
 
 describe('Select — showClear', () => {
@@ -569,19 +565,57 @@ describe('Select — showClear', () => {
   it('cliquer × remet la valeur à null et rend le focus au combobox', async () => {
     clearButton()?.click();
     await fixture.whenStable();
-    expect(fixture.componentInstance.size.value).toBeNull();
+    expect(fixture.componentInstance.form.size().value()).toBeNull();
     expect(shownText(fixture, 'clr')).toBe('');
     expect(document.activeElement).toBe(trigger(fixture, 'clr'));
   });
 
   it('pas de × sans valeur, ni quand le contrôle est désactivé', async () => {
-    fixture.componentInstance.size.setValue(null);
+    fixture.componentInstance.form.size().value.set(null);
     await fixture.whenStable();
     expect(clearButton()).toBeNull();
 
-    fixture.componentInstance.size.setValue('S');
-    fixture.componentInstance.size.disable();
+    fixture.componentInstance.form.size().value.set('S');
+    fixture.componentInstance.locked.set(true);
     await fixture.whenStable();
     expect(clearButton()).toBeNull();
+  });
+});
+
+// État du champ lu automatiquement : required, invalid (affiché une fois touché), focus().
+@Component({
+  imports: [Select, FormField],
+  template: `<ui-select inputId="req" [options]="['S', 'M', 'L']" [formField]="form.size" />`,
+})
+class RequiredHost {
+  readonly form = form(signal<{ size: string | null }>({ size: null }), (f) => required(f.size));
+}
+
+describe('Select — required / invalid / focus via [formField]', () => {
+  let fixture: ComponentFixture<RequiredHost>;
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(RequiredHost);
+    await fixture.whenStable();
+  });
+
+  it('aria-required sur le combobox', () => {
+    expect(trigger(fixture, 'req').getAttribute('aria-required')).toBe('true');
+  });
+
+  it("invalide mais pas rouge avant d'être touché, rouge après le blur", async () => {
+    expect(fixture.componentInstance.form.size().invalid()).toBe(true);
+    expect(host(fixture, 'req').classList).not.toContain('ui-invalid');
+
+    trigger(fixture, 'req').dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+    expect(host(fixture, 'req').classList).toContain('ui-invalid');
+    expect(trigger(fixture, 'req').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('focusBoundControl() met le focus sur le déclencheur', async () => {
+    fixture.componentInstance.form.size().focusBoundControl();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(trigger(fixture, 'req'));
   });
 });

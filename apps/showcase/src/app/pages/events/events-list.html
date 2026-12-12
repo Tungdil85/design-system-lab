@@ -14,6 +14,9 @@
         <a class="event-link" [routerLink]="['/events', event.id, 'register']" [attr.aria-describedby]="'event-' + event.id">
           S'inscrire
         </a>
+        <a class="event-link event-link-secondary" [routerLink]="['/events', event.id, 'register-signals']" [attr.aria-describedby]="'event-' + event.id">
+          S'inscrire (Signal Forms)
+        </a>
       </li>
     } @empty {
       <li>Aucun évènement pour le moment.</li>

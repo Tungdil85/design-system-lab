@@ -1,309 +1,172 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { disabled, form, FormField, required } from '@angular/forms/signals';
 import { RadioButton } from './radiobutton';
 
-// Mini-étape 4.3 : ui-radiobutton. Plusieurs boutons partagent un contrôle ; chacun a sa `value`.
-// Critères : formControlName, [formControl] ET ngModel ; control.disable() grise ; touched au blur.
+// ui-radiobutton version Signal Forms : FormValueControl. `value` = la valeur du CHAMP, `option` = celle du bouton.
 
-const nativeInput = (fixture: ComponentFixture<unknown>, id: string) =>
+type Ticket = 'standard' | 'vip' | 'student';
+
+interface Order {
+  ticket: Ticket | null;
+  size: number | null;
+}
+
+const radio = (fixture: ComponentFixture<unknown>, id: string) =>
   (fixture.nativeElement as HTMLElement).querySelector(`#${id}`) as HTMLInputElement;
 const host = (fixture: ComponentFixture<unknown>, id: string) =>
-  nativeInput(fixture, id).closest('ui-radiobutton') as HTMLElement;
-
-const TICKETS = ['standard', 'vip', 'student'] as const;
+  radio(fixture, id).closest('ui-radiobutton') as HTMLElement;
 
 @Component({
-  imports: [RadioButton, ReactiveFormsModule],
+  imports: [RadioButton, FormField],
   template: `
-    <form [formGroup]="form">
-      @for (ticket of tickets; track ticket) {
-        <ui-radiobutton name="ticket" [value]="ticket" [inputId]="'t-' + ticket" formControlName="ticket" />
-        <label [for]="'t-' + ticket">{{ ticket }}</label>
+    <fieldset>
+      <legend>Billet</legend>
+      @for (t of tickets; track t) {
+        <ui-radiobutton [formField]="form.ticket" [option]="t" [inputId]="'t-' + t" />
+        <label [for]="'t-' + t">{{ t }}</label>
       }
-    </form>
-  `,
-})
-class GroupHost {
-  readonly tickets = TICKETS;
-  readonly form = new FormGroup({ ticket: new FormControl<string | null>('standard') });
-  get ticket() {
-    return this.form.controls.ticket;
-  }
-}
-
-describe('RadioButton — rendu', () => {
-  let fixture: ComponentFixture<GroupHost>;
-
-  beforeEach(async () => {
-    fixture = TestBed.createComponent(GroupHost);
-    await fixture.whenStable();
-  });
-
-  it('rend un vrai <input type="radio"> avec id et name', () => {
-    const input = nativeInput(fixture, 't-vip');
-    expect(input.type).toBe('radio');
-    expect(input.name).toBe('ticket');
-    expect(input.classList).toContain('ui-radiobutton-input');
-  });
-
-  it("pose la classe ui-radiobutton sur l'hôte", () => {
-    expect(host(fixture, 't-vip').classList).toContain('ui-radiobutton');
-  });
-
-  it('le <label for> nomme le bouton', () => {
-    expect(nativeInput(fixture, 't-vip').labels?.[0]?.textContent).toBe('vip');
-  });
-
-  it("dessine un rond décoratif, caché aux lecteurs d'écran", () => {
-    const box = host(fixture, 't-vip').querySelector('.ui-radiobutton-box');
-    expect(box?.getAttribute('aria-hidden')).toBe('true');
-    expect(box?.querySelector('.ui-radiobutton-icon')).toBeTruthy();
-  });
-
-  it("sans name ni inputId : pas d'attribut vide ni « undefined »", async () => {
-    @Component({ imports: [RadioButton], template: `<ui-radiobutton value="x" />` })
-    class Bare {}
-    const bare = TestBed.createComponent(Bare);
-    await bare.whenStable();
-    const input = (bare.nativeElement as HTMLElement).querySelector('input') as HTMLInputElement;
-    expect(input.hasAttribute('id')).toBe(false);
-    expect(input.hasAttribute('name')).toBe(false);
-  });
-});
-
-describe('RadioButton — groupe (formControlName)', () => {
-  let fixture: ComponentFixture<GroupHost>;
-  let ticket: FormControl<string | null>;
-  const radio = (t: string) => nativeInput(fixture, `t-${t}`);
-  const checkedNative = () => TICKETS.filter((t) => radio(t).checked);
-  const checkedHosts = () => TICKETS.filter((t) => host(fixture, `t-${t}`).classList.contains('ui-radiobutton-checked'));
-
-  beforeEach(async () => {
-    fixture = TestBed.createComponent(GroupHost);
-    ticket = fixture.componentInstance.ticket;
-    await fixture.whenStable();
-  });
-
-  describe('writeValue (contrôle → boutons)', () => {
-    it('coche le bouton dont la value est la valeur initiale', () => {
-      expect(checkedNative()).toEqual(['standard']);
-      expect(checkedHosts()).toEqual(['standard']);
-    });
-
-    it('suit un setValue', async () => {
-      ticket.setValue('student');
-      await fixture.whenStable();
-      expect(checkedNative()).toEqual(['student']);
-      expect(checkedHosts()).toEqual(['student']);
-    });
-
-    it('null (reset) → aucun bouton coché', async () => {
-      ticket.reset(null);
-      await fixture.whenStable();
-      expect(checkedNative()).toEqual([]);
-      expect(checkedHosts()).toEqual([]);
-    });
-  });
-
-  describe('clic (bouton → contrôle)', () => {
-    it('choisir un bouton émet SA value', () => {
-      radio('vip').click();
-      expect(ticket.value).toBe('vip');
-    });
-
-    it('cliquer sur le label choisit aussi le bouton', () => {
-      radio('vip').labels?.[0]?.click();
-      expect(ticket.value).toBe('vip');
-    });
-
-    // LE piège : Angular ne rappelle pas writeValue sur les AUTRES boutons quand l'un émet.
-    // Sans registre, « standard » garderait son état « coché » : deux ronds pleins à l'écran.
-    it("l'ancien bouton se DÉCOCHE visuellement (un seul rond plein)", async () => {
-      radio('vip').click();
-      await fixture.whenStable();
-      expect(checkedHosts()).toEqual(['vip']);
-      expect(checkedNative()).toEqual(['vip']);
-    });
-
-    it('plusieurs changements de suite restent cohérents', async () => {
-      radio('vip').click();
-      radio('student').click();
-      radio('standard').click();
-      await fixture.whenStable();
-      expect(ticket.value).toBe('standard');
-      expect(checkedHosts()).toEqual(['standard']);
-    });
-
-    it('marque le contrôle dirty', () => {
-      radio('vip').click();
-      expect(ticket.dirty).toBe(true);
-    });
-  });
-
-  it('blur → touched', () => {
-    expect(ticket.touched).toBe(false);
-    radio('vip').dispatchEvent(new Event('blur'));
-    expect(ticket.touched).toBe(true);
-  });
-
-  it('control.disable() désactive et grise tous les boutons', async () => {
-    ticket.disable();
-    await fixture.whenStable();
-    expect(TICKETS.every((t) => radio(t).disabled)).toBe(true);
-    expect(TICKETS.every((t) => host(fixture, `t-${t}`).classList.contains('ui-radiobutton-disabled'))).toBe(true);
-
-    ticket.enable();
-    await fixture.whenStable();
-    expect(TICKETS.some((t) => radio(t).disabled)).toBe(false);
-  });
-});
-
-// Deux formulaires IDENTIQUES sur la même page (même name="ticket") : le registre compare le contrôle,
-// pas le name, donc choisir dans l'un ne touche pas à l'autre.
-@Component({
-  imports: [RadioButton, ReactiveFormsModule],
-  template: `
-    <ui-radiobutton value="a" inputId="one-a" [formControl]="one" />
-    <ui-radiobutton value="b" inputId="one-b" [formControl]="one" />
-    <ui-radiobutton value="a" inputId="two-a" [formControl]="two" />
-    <ui-radiobutton value="b" inputId="two-b" [formControl]="two" />
-  `,
-})
-class TwoGroupsHost {
-  readonly one = new FormControl('a');
-  readonly two = new FormControl('a');
-}
-
-describe('RadioButton — deux groupes indépendants ([formControl])', () => {
-  it('choisir dans un groupe ne modifie pas l\'autre', async () => {
-    const fixture = TestBed.createComponent(TwoGroupsHost);
-    await fixture.whenStable();
-    nativeInput(fixture, 'one-b').click();
-    await fixture.whenStable();
-
-    expect(fixture.componentInstance.one.value).toBe('b');
-    expect(fixture.componentInstance.two.value).toBe('a');
-    const checked = (id: string) => host(fixture, id).classList.contains('ui-radiobutton-checked');
-    expect([checked('one-a'), checked('one-b'), checked('two-a'), checked('two-b')]).toEqual([false, true, true, false]);
-  });
-});
-
-// Values non textuelles : comparaison stricte (===).
-@Component({
-  imports: [RadioButton, ReactiveFormsModule],
-  template: `
+    </fieldset>
     @for (n of [1, 2, 3]; track n) {
-      <ui-radiobutton name="qty" [value]="n" [inputId]="'q' + n" [formControl]="qty" />
+      <ui-radiobutton [formField]="form.size" [option]="n" [inputId]="'s-' + n" />
     }
   `,
 })
-class NumberHost {
-  readonly qty = new FormControl<unknown>(2);
+class GroupHost {
+  readonly tickets: Ticket[] = ['standard', 'vip', 'student'];
+  readonly model = signal<Order>({ ticket: null, size: 2 });
+  readonly locked = signal(false);
+  readonly form = form(this.model, (f) => {
+    required(f.ticket, { message: 'Choisissez un billet.' });
+    disabled(f.ticket, { when: () => this.locked() });
+  });
 }
 
-describe('RadioButton — values numériques', () => {
-  it('compare strictement et émet des nombres', async () => {
-    const fixture = TestBed.createComponent(NumberHost);
-    await fixture.whenStable();
-    const radio = (n: number) => nativeInput(fixture, `q${n}`);
-    expect([1, 2, 3].map((n) => radio(n).checked)).toEqual([false, true, false]);
+describe('RadioButton (Signal Forms)', () => {
+  let fixture: ComponentFixture<GroupHost>;
+  let cmp: GroupHost;
+  const checkedTickets = () => cmp.tickets.filter((t) => radio(fixture, `t-${t}`).checked);
 
-    radio(3).click();
-    await fixture.whenStable(); // dans une vraie page, un rendu a lieu entre le clic et le setValue suivant
-    expect(fixture.componentInstance.qty.value).toBe(3);
-
-    fixture.componentInstance.qty.setValue('1');
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(GroupHost);
+    cmp = fixture.componentInstance;
     await fixture.whenStable();
-    expect([1, 2, 3].map((n) => radio(n).checked)).toEqual([false, false, false]);
   });
-});
 
-// ngModel : chaque bouton a SON NgModel, tous liés au même signal.
-@Component({
-  imports: [RadioButton, FormsModule],
-  template: `
-    <ui-radiobutton name="size" value="S" inputId="s" [(ngModel)]="size" />
-    <ui-radiobutton name="size" value="M" inputId="m" [(ngModel)]="size" />
-    <ui-radiobutton name="size" value="L" inputId="l" [(ngModel)]="size" />
-  `,
-})
-class NgModelHost {
-  readonly size = signal('M');
-}
-
-describe('RadioButton — ngModel', () => {
-  it('lit et écrit la valeur, un seul bouton coché', async () => {
-    const fixture = TestBed.createComponent(NgModelHost);
-    await fixture.whenStable();
-    expect(nativeInput(fixture, 'm').checked).toBe(true);
-
-    nativeInput(fixture, 'l').click();
-    await fixture.whenStable();
-    expect(fixture.componentInstance.size()).toBe('L');
-    const checked = ['s', 'm', 'l'].filter((id) => host(fixture, id).classList.contains('ui-radiobutton-checked'));
-    expect(checked).toEqual(['l']);
-  });
-});
-
-// Valeur refusée dans la foulée du clic : le bouton natif doit suivre le modèle, pas le clic.
-@Component({
-  imports: [RadioButton, ReactiveFormsModule],
-  template: `
-    <ui-radiobutton name="plan" value="free" inputId="p-free" [formControl]="plan" />
-    <ui-radiobutton name="plan" value="pro" inputId="p-pro" [formControl]="plan" />
-  `,
-})
-class RefuseHost {
-  readonly plan = new FormControl('free');
-  constructor() {
-    this.plan.valueChanges.subscribe((v) => {
-      if (v === 'pro') this.plan.setValue('free');
+  describe('rendu', () => {
+    it('rend de vrais <input type="radio">, nommés par leur <label for>', () => {
+      expect(radio(fixture, 't-vip').type).toBe('radio');
+      expect(radio(fixture, 't-vip').labels?.[0]?.textContent).toBe('vip');
+      expect(host(fixture, 't-vip').classList).toContain('ui-radiobutton');
     });
-  }
-}
 
-describe('RadioButton — valeur refusée dans la foulée', () => {
-  it('le bouton natif cliqué ne reste pas coché', async () => {
-    const fixture = TestBed.createComponent(RefuseHost);
-    await fixture.whenStable();
-    nativeInput(fixture, 'p-pro').click();
-    await fixture.whenStable();
-    expect(fixture.componentInstance.plan.value).toBe('free');
-    expect(nativeInput(fixture, 'p-pro').checked).toBe(false);
-    expect(host(fixture, 'p-pro').classList).not.toContain('ui-radiobutton-checked');
+    it('tous les boutons d\'un champ partagent le MÊME name natif, fourni par [formField]', () => {
+      const names = cmp.tickets.map((t) => radio(fixture, `t-${t}`).name);
+      expect(names[0]).toBeTruthy();
+      expect(new Set(names).size).toBe(1);
+      expect(radio(fixture, 's-1').name).not.toBe(names[0]);
+    });
+  });
+
+  describe('modèle → boutons', () => {
+    it('aucun coché quand la valeur est null', () => {
+      expect(checkedTickets()).toEqual([]);
+    });
+
+    it('coche le bouton dont option === valeur (comparaison stricte, nombres compris)', async () => {
+      expect(radio(fixture, 's-2').checked).toBe(true);
+      cmp.model.update((m) => ({ ...m, ticket: 'vip' }));
+      await fixture.whenStable();
+      expect(checkedTickets()).toEqual(['vip']);
+      expect(host(fixture, 't-vip').classList).toContain('ui-radiobutton-checked');
+    });
+  });
+
+  describe('boutons → modèle', () => {
+    it('un clic écrit l\'option du bouton dans le champ', async () => {
+      radio(fixture, 't-student').click();
+      await fixture.whenStable();
+      expect(cmp.model().ticket).toBe('student');
+    });
+
+    it('choisir un autre bouton décoche le précédent (plus besoin de registre)', async () => {
+      radio(fixture, 't-vip').click();
+      await fixture.whenStable();
+      radio(fixture, 't-standard').click();
+      await fixture.whenStable();
+      expect(cmp.model().ticket).toBe('standard');
+      expect(checkedTickets()).toEqual(['standard']);
+      expect(host(fixture, 't-vip').classList).not.toContain('ui-radiobutton-checked');
+    });
+
+    it('les nombres restent des nombres', async () => {
+      radio(fixture, 's-3').click();
+      await fixture.whenStable();
+      expect(cmp.model().size).toBe(3);
+    });
+  });
+
+  describe('état du champ (lu automatiquement)', () => {
+    it('blur → champ touched, puis erreur affichée sur chaque bouton', async () => {
+      expect(host(fixture, 't-vip').classList).not.toContain('ui-invalid');
+      radio(fixture, 't-vip').dispatchEvent(new Event('blur'));
+      await fixture.whenStable();
+      expect(cmp.form.ticket().touched()).toBe(true);
+      expect(host(fixture, 't-vip').classList).toContain('ui-invalid');
+      expect(radio(fixture, 't-standard').getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('aria-required sur les boutons d\'un champ requis seulement', () => {
+      expect(radio(fixture, 't-vip').getAttribute('aria-required')).toBe('true');
+      expect(radio(fixture, 's-1').hasAttribute('aria-required')).toBe(false);
+    });
+
+    it('disabled() du schéma désactive tous les boutons du champ', async () => {
+      cmp.locked.set(true);
+      await fixture.whenStable();
+      expect(cmp.tickets.every((t) => radio(fixture, `t-${t}`).disabled)).toBe(true);
+      expect(host(fixture, 't-vip').classList).toContain('ui-radiobutton-disabled');
+      expect(radio(fixture, 's-1').disabled).toBe(false);
+    });
+
+    it('focusBoundControl() met le focus sur un bouton natif du groupe', async () => {
+      cmp.form.ticket().focusBoundControl();
+      await fixture.whenStable();
+      expect((document.activeElement as HTMLElement | null)?.classList).toContain('ui-radiobutton-input');
+    });
   });
 });
 
-// Sans formulaire : les inputs disabled / invalid.
 @Component({
   imports: [RadioButton],
   template: `
-    <ui-radiobutton value="x" inputId="off" disabled />
-    <ui-radiobutton value="y" inputId="bad" [invalid]="invalid()" />
+    <ui-radiobutton inputId="a" name="free" option="a" [(value)]="choice" />
+    <ui-radiobutton inputId="b" name="free" option="b" [(value)]="choice" />
+    <ui-radiobutton inputId="off" option="x" disabled />
+    <ui-radiobutton inputId="bad" option="y" invalid />
   `,
 })
-class InputsHost {
-  readonly invalid = signal(true);
+class StandaloneHost {
+  readonly choice = signal<string | null>('a');
 }
 
-describe('RadioButton — inputs disabled / invalid', () => {
-  it('disabled (attribut nu) désactive le bouton', async () => {
-    const fixture = TestBed.createComponent(InputsHost);
+describe('RadioButton — sans formulaire', () => {
+  it('[(value)] partagé par plusieurs boutons', async () => {
+    const fixture = TestBed.createComponent(StandaloneHost);
     await fixture.whenStable();
-    expect(nativeInput(fixture, 'off').disabled).toBe(true);
-    expect(host(fixture, 'off').classList).toContain('ui-radiobutton-disabled');
+    expect(radio(fixture, 'a').checked).toBe(true);
+    expect(radio(fixture, 'a').name).toBe('free');
+
+    radio(fixture, 'b').click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.choice()).toBe('b');
+    expect(radio(fixture, 'a').checked).toBe(false);
   });
 
-  it('[invalid] pose ui-invalid + aria-invalid, et les retire', async () => {
-    const fixture = TestBed.createComponent(InputsHost);
+  it('disabled et invalid posés à la main', async () => {
+    const fixture = TestBed.createComponent(StandaloneHost);
     await fixture.whenStable();
+    expect(radio(fixture, 'off').disabled).toBe(true);
     expect(host(fixture, 'bad').classList).toContain('ui-invalid');
-    expect(nativeInput(fixture, 'bad').getAttribute('aria-invalid')).toBe('true');
-
-    fixture.componentInstance.invalid.set(false);
-    await fixture.whenStable();
-    expect(host(fixture, 'bad').classList).not.toContain('ui-invalid');
-    expect(nativeInput(fixture, 'bad').hasAttribute('aria-invalid')).toBe(false);
   });
 });

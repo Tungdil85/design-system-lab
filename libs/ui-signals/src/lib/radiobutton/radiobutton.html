@@ -1,13 +1,15 @@
 <input
+  #native
   type="radio"
   class="ui-radiobutton-input"
   [attr.id]="inputId() || null"
   [attr.name]="name() || null"
-  [checked]="checked()"
-  [disabled]="isDisabled()"
-  [attr.aria-invalid]="invalid() || null"
-  (change)="select($event)"
-  (blur)="onTouched()"
+  [checked]="isChecked()"
+  [disabled]="disabled()"
+  [attr.aria-invalid]="showInvalid() || null"
+  [attr.aria-required]="required() || null"
+  (change)="select()"
+  (blur)="touch.emit()"
 />
 <span class="ui-radiobutton-box" aria-hidden="true">
   <span class="ui-radiobutton-icon"></span>
