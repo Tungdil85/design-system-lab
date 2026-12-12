@@ -7,9 +7,9 @@
 
 1. **Phase 1 — DS « pré-Signal Forms »** : Angular 22 moderne (signaux, `input()`, `output()`, `model()`,
    zoneless), mais les formulaires passent par **`ControlValueAccessor` + Reactive Forms**.
-2. **Phase 2 — Migration « post-Signal Forms »** : les contrôles du DS implémentent `FormValueControl` /
-   `FormCheckboxControl`, l'app passe à `form()` + schémas.
-3. **Phase 3 — Signal Store** (`@ngrx/signals`) pour l'état de l'app.
+2. **Phase 2 — « post-Signal Forms »** : une 2ᵉ lib `@dsl/ui-signals` dont les contrôles implémentent `FormValueControl` /
+   `FormCheckboxControl`, et un 2ᵉ wizard en `form()` + schémas — **à côté** de la version Reactive Forms, pour comparer.
+3. **Phase 3 — Signal Store** (`@ngrx/signals`), version courte : un `EventsStore` pour la liste des évènements.
 
 ## Fil rouge : « Event Hub »
 
@@ -393,101 +393,106 @@ conditionnels, `applyEach`, `submit()`.
 **Critères** : tu sais expliquer la différence de modèle mental « le form possède l'état » (Reactive Forms)
 vs « le form décore ton signal » (Signal Forms).
 
-## Étape 8 — Migrer les contrôles du DS
+## Étape 8 — Migrer les contrôles du DS ✅
+
+> **Programme modifié (2026-12-12)** : la version Reactive Forms est **conservée**. `libs/ui` reste en
+> `ControlValueAccessor` ; une 2ᵉ lib, **`libs/ui-signals`** (`@dsl/ui-signals`), contient les 5 contrôles de
+> formulaire réécrits en Signal Forms et réutilise tout le reste (thème, tokens, button, stepper…) depuis `@dsl/ui`.
 
 **Concepts** : **`FormValueControl<T>`** (`value = model<T>()`) et **`FormCheckboxControl`**
 (`checked = model<boolean>()`), inputs optionnels lus automatiquement par le framework
 (`errors`, `disabled`, `touched`, `required`, `invalid`, `name`…).
 
-**À faire**
-1. `ui-select`, `ui-radiobutton` → `FormValueControl` ; `ui-checkbox` → `FormCheckboxControl`.
-   (Et `uiInputText` / `uiTextarea` ? Ce sont des `<input>` natifs : regarde comment Signal Forms les gère sans rien faire.)
-2. **Décision d'archi** : garder aussi le `ControlValueAccessor` (compat Reactive Forms pour d'autres consommateurs)
-   ou casser la compat ? Argumente dans `NOTES.md`. Si tu gardes les deux, comment éviter la double source de vérité ?
-3. `ui-field-error` et `uiInputText` lisent l'état du champ (erreurs, touched) depuis les signaux plutôt que `NgControl` + `toSignal()`.
+**Fait**
+1. `ui-select`, `ui-radiobutton` → `FormValueControl` ; `ui-checkbox` → `FormCheckboxControl` (binaire seulement).
+   `uiInputText` : aucun contrat (`<input>` natif) — `[formField]` remplit ses inputs `invalid` / `touched`.
+2. `ui-field-error` (`[field]="form.x"`) et `uiInputText` lisent l'état du champ en signaux.
 
-**Critères** : `git diff phase-1-done -- libs/ui/src/lib/select` montre clairement ce qui a disparu
+**Critères** : `diff -ru libs/ui/src/lib/select libs/ui-signals/src/lib/select` montre clairement ce qui a disparu
 (`NG_VALUE_ACCESSOR`, callbacks, ponts `toSignal`).
 
-## Étape 9 — Migrer les formulaires de l'app
+## Étape 9 — Un 2ᵉ wizard en Signal Forms ✅
 
-**À faire** : réécrire l'inscription multi-étapes en Signal Forms (un schéma réutilisable par étape,
-composé avec `apply`), validation async « email déjà inscrit », soumission avec `submit()` et erreurs serveur.
+**Fait** : `/events/:eventId/register-signals/:step` (`pages/registration-signals/`), **même architecture et mêmes
+noms de fichiers** que la version Reactive Forms, qui reste en place : un signal `model` + un schéma par étape composé
+avec `apply`, validation async « email déjà inscrit » (`validateHttp`), `submit()`, erreurs serveur.
+`diff -r pages/registration pages/registration-signals` ne montre que ce qui vient de Signal Forms.
 
-**Critères** : plus aucun `FormGroup` / `FormControl` dans l'app. **La suite E2E passe sans modifier
-une seule ligne des specs** — si tu dois la toucher, demande-toi si c'est une régression de comportement.
+## Étape 10 — Checkpoint léger « post-Signal Forms »
 
-## Étape 10 — Checkpoint « post-Signal Forms »
-
-- `npx nx e2e showcase-e2e` vert, specs identiques à `phase-1-done` (`git diff phase-1-done -- apps/showcase-e2e` vide).
-- `NOTES.md` : 5 choses que Signal Forms a simplifiées, 3 choses devenues moins évidentes.
+- `npx nx e2e showcase-e2e` vert sur le wizard Reactive Forms (specs intactes : `git diff phase-1-done -- apps/showcase-e2e` vide).
+  On ne fait **pas** tourner la suite sur le wizard Signal Forms (choix assumé).
+- `NOTES.md` :
+  - la décision d'archi : **deux libs côte à côte** plutôt que garder ou casser le `ControlValueAccessor` —
+    pourquoi, ce que ça coûte (maintenance en double), et comment ça évite la double source de vérité ;
+  - 5 choses que Signal Forms a simplifiées, 3 choses devenues moins évidentes.
 - **`git tag phase-2-done`**
 
 ---
 
-# PHASE 3 — Signal Store (`@ngrx/signals`)
+# PHASE 3 — Signal Store (`@ngrx/signals`), version courte
+
+> **Programme modifié (2026-12-12)** : un seul terrain de jeu, la **liste des évènements** (`/events`), pour ne pas
+> toucher aux deux wizards qu'on compare. Le store est surtout **pédagogique** : une page aussi simple n'en a pas
+> vraiment besoin — l'enjeu est de voir chaque brique de `@ngrx/signals` sur un cas concret.
+> 3 étapes, découpées en mini-étapes. L'ancien plan (étapes 11 → 14, `RegistrationWizardStore`) est abandonné.
 
 ```bash
 npm i @ngrx/signals
 ```
 
-Les stores vivent dans l'app : `apps/showcase/src/app/store/`.
+Le store vit dans l'app : `apps/showcase/src/app/store/events.store.ts` (+ `.spec.ts`).
+Avant d'affirmer un nom d'API : vérifier dans `node_modules/@ngrx/signals` (la lib évolue vite).
 
-## Étape 11 — Premier store
+## Étape 11 — Premier store : les bases
 
-**Concepts** : `signalStore`, `withState`, `withComputed`, `withMethods`, `patchState`,
-`{ providedIn: 'root' }` vs store fourni au niveau d'un composant, immutabilité.
-
-**À faire** : `EventsStore` — état `{ events, filter: { query, category }, isLoading, error }`,
-`filteredEvents` calculé, méthodes `setQuery`, `setCategory`. Un `EventsApi` mock (données en dur + `delay`).
-
-**Critères** : la page liste n'a plus d'état local, elle lit le store ; tests du store sans composant.
-
-## Étape 12 — Async, entités, hooks
-
-**Concepts** : `rxMethod` (`@ngrx/signals/rxjs-interop`) avec `switchMap`/`debounceTime`, `signalMethod`,
-`withEntities` (`@ngrx/signals/entities` : `setAllEntities`, `updateEntity`, `entityMap`, `ids`),
-`withHooks` (`onInit` / `onDestroy`), `withProps`, `withLinkedState`.
+**Concepts** : `signalStore`, `withState`, `withComputed`, `withMethods`, `patchState`, immutabilité,
+`{ providedIn: 'root' }` vs store fourni par un composant (`providers: [EventsStore]`).
 
 **À faire**
-- Recherche debounced via `rxMethod` déclenchée par le signal `filter`.
-- `RegistrationsStore` en entités : inscrire / annuler avec **mise à jour optimiste** + rollback + toast d'erreur.
-- Chargement initial dans `withHooks.onInit`.
+1. Enrichir les données mock (une dizaine d'évènements, plusieurs villes) pour que filtrer ait un sens.
+2. `EventsStore` — état `{ events: EventSummary[], query: string, city: string | null, isLoading: boolean, error: string | null }`.
+3. `withComputed` : `filteredEvents` (titre contient `query`, ville = `city`), `cities` (liste des villes, sans doublon), `count`.
+4. `withMethods` : `setQuery(query)`, `setCity(city)`, `load()` (appelle `EventsApi.list()`, met à jour `isLoading` / `error`).
+5. La page `/events` n'a plus d'état local : elle lit le store. Barre de filtre avec les contrôles de `@dsl/ui-signals`
+   (`uiInputText` pour la recherche, `ui-select` pour la ville).
 
-## Étape 13 — Features réutilisables, store ↔ Signal Forms, tests
+**Critères** : `httpResource` a disparu de la page ; les tests du store tournent **sans composant**
+(`TestBed.inject(EventsStore)` + `EventsApi` mocké) ; tu sais dire ce que `patchState` remplace et pourquoi l'état est immuable.
 
-**Concepts** : `signalStoreFeature`, `type<...>()` pour contraindre les entrées d'une feature,
-tests avec `TestBed` + mock de l'API.
+## Étape 12 — Async, hooks et entités
+
+**Concepts** : `rxMethod` (`@ngrx/signals/rxjs-interop`) avec `debounceTime` / `switchMap`, `withHooks` (`onInit`),
+`withEntities` (`@ngrx/signals/entities` : `setAllEntities`, `updateEntity`, `entities`, `entityMap`, `ids`).
 
 **À faire**
-- `withRequestStatus()` : feature générique `isPending / isFulfilled / error` + helpers `setPending()` etc.
-- `withLocalStorage(key)` : persister le filtre.
-- Brancher le formulaire de filtre (Signal Forms) sur le store : qui est la source de vérité ?
-  `linkedSignal` local puis `patchState` au submit, ou liaison directe ? Argumente.
+1. Chargement initial dans `withHooks.onInit` : la page n'appelle plus `load()`.
+2. Recherche **côté serveur** debounced : `rxMethod<string>` sur `query` (300 ms, `switchMap` annule la requête
+   précédente). L'API mock accepte `GET /api/events?q=…`.
+3. Les évènements deviennent des **entités** (`withEntities<EventSummary>()`) au lieu d'un tableau.
+4. **Favoris avec mise à jour optimiste** : une étoile par carte, `toggleFavorite(id)` met à jour l'entité
+   **tout de suite**, appelle `PATCH /api/events/:id/favorite`, et **annule** (rollback) + toast d'erreur si le serveur
+   refuse. L'API mock échoue pour un évènement précis, pour pouvoir le tester.
 
-## Étape 13 bis — `RegistrationWizardStore` : le store au service du gros formulaire
+**Critères** : taper vite dans la recherche ne lance qu'une requête ; le rollback est testé (store seul, API mockée qui
+échoue) ; l'étoile reste accessible (`<button aria-pressed>`).
 
-C'est ici que le store prend tout son sens : l'état du wizard doit **survivre aux changements de route**
-(une route par étape), être **partagé** entre les 4 pages, le stepper, le guard et le récap, et être **repris après un rechargement**.
+## Étape 13 — Features réutilisables, tests, final
 
-**À faire** (dans `apps/showcase/src/app/store/`)
-- État : `{ eventId, currentStep, draft: { participant, ticket, billing }, completedSteps, submitStatus }`.
-- Computed : `canAccess(step)`, `totalPrice`, `isComplete`, `summary`.
-- Méthodes : `saveStep(step, value)`, `goTo(step)`, `reset()`, `submit()` (via `withRequestStatus()`).
-- `rxMethod` pour charger les ateliers et leurs **places restantes** à l'entrée de l'étape 2.
-- `withLocalStorage('registration-draft')` pour la reprise du brouillon.
-- Le guard de route lit `canAccess(step)` ; le `ui-stepper` lit `completedSteps` / `currentStep`.
-- **Décision d'archi** : le form Signal Forms de chaque étape est-il initialisé depuis le store (`linkedSignal`)
-  et sauvegardé au « Suivant », ou lié en direct au store ? Argumente.
+**Concepts** : `signalStoreFeature`, `type<…>()` pour contraindre ce qu'une feature attend du store, `withProps`.
 
-**E2E** : les 10 scénarios restent verts **sans modification**, et tu en ajoutes deux :
-11. remplir les étapes 1–2, recharger la page → la saisie est reprise à l'étape 2 ;
-12. un atelier complet (places = 0 via `page.route()`) n'est pas sélectionnable.
+**À faire**
+1. `withRequestStatus()` : feature générique `{ requestStatus: 'idle' | 'pending' | 'fulfilled' | { error } }`
+   + computed `isPending` / `isFulfilled` / `error`, et des helpers `setPending()`, `setFulfilled()`, `setError(e)`
+   à passer à `patchState`. `EventsStore` remplace ses `isLoading` / `error` par cette feature.
+2. `withLocalStorage(key, pick)` : persiste une partie de l'état (le filtre `query` / `city`) et la relit au démarrage.
+3. **Décision d'archi** (dans `NOTES.md`) : la barre de filtre est-elle liée **en direct** au store
+   (`[(value)]` → `setQuery`), ou passe-t-elle par un formulaire Signal Forms local (`linkedSignal` initialisé depuis
+   le store, `patchState` au submit) ? Qui est la source de vérité ?
+
+**Critères** : les deux features sont testées seules, sur un store de test minimal ;
+`npx nx run-many -t lint test build e2e` vert ; `npx nx graph` : les frontières tiennent.
+**`git tag phase-3-done`** + rétro dans `NOTES.md`.
 
 **Bonus** : plugin Events (`@ngrx/signals/events`) pour un flux type Redux ; Storybook (`@nx/storybook`) pour le DS ;
 publier `@dsl/ui` en local avec Verdaccio et le consommer depuis un autre projet.
-
-## Étape 14 — Final
-
-- `npx nx run-many -t lint test build e2e` vert ; `npx nx graph` : les frontières tiennent.
-- **`git tag phase-3-done`** + rétro dans `NOTES.md`.
