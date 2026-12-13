@@ -4,6 +4,23 @@
   padding: 1.5rem;
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-block-end: 1rem;
+
+  ui-floatlabel {
+    min-inline-size: 14rem;
+  }
+}
+
+.count {
+  margin: 0 0 0.75rem;
+  color: var(--dsl-text-muted-color);
+}
+
 .events {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));

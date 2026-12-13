@@ -1,12 +1,35 @@
 <h1>Évènements</h1>
 
-@if (events.error()) {
-  <ui-message severity="error" text="Impossible de charger les évènements." />
-} @else if (events.isLoading()) {
+<!-- role="search" : un repère de navigation pour les lecteurs d'écran. Filtrage en direct, pas de bouton « Rechercher ». -->
+<div class="filters" role="search" aria-label="Filtrer les évènements">
+  <ui-floatlabel variant="on">
+    <input uiInputText id="events-query" type="search" placeholder=" " autocomplete="off"
+           [value]="store.query()" (input)="onSearch($event)" />
+    <label for="events-query">Rechercher un évènement</label>
+  </ui-floatlabel>
+
+  <ui-floatlabel variant="on">
+    <ui-select inputId="events-city" showClear [options]="store.cities()"
+               [value]="store.city()" (valueChange)="store.setCity($any($event))" />
+    <label for="events-city">Ville</label>
+  </ui-floatlabel>
+
+  @if (store.hasFilter()) {
+    <ui-button label="Effacer les filtres" variant="text" (click)="store.clearFilter()" />
+  }
+</div>
+
+@if (store.error(); as error) {
+  <ui-message severity="error" [text]="error" />
+} @else if (store.isLoading()) {
   <p role="status">Chargement…</p>
 } @else {
+  <!-- Toujours présent : le nombre de résultats est annoncé à chaque frappe. -->
+  <p class="count" role="status">
+    {{ store.count() }} évènement{{ store.count() > 1 ? 's' : '' }}
+  </p>
   <ul class="events" role="list">
-    @for (event of events.value(); track event.id) {
+    @for (event of store.filteredEvents(); track event.id) {
       <li class="event">
         <h2 [id]="'event-' + event.id">{{ event.title }}</h2>
         <p class="event-meta">{{ event.date | date: 'longDate' }} · {{ event.city }}</p>
@@ -19,7 +42,7 @@
         </a>
       </li>
     } @empty {
-      <li>Aucun évènement pour le moment.</li>
+      <li>{{ store.hasFilter() ? 'Aucun évènement ne correspond au filtre.' : 'Aucun évènement pour le moment.' }}</li>
     }
   </ul>
 }
