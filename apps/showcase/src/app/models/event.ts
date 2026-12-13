@@ -5,6 +5,8 @@ export interface EventSummary {
   /** Date ISO (AAAA-MM-JJ). */
   date: string;
   city: string;
+  /** Marqué comme favori par l'utilisateur (étape 12). Absent = false. */
+  favorite?: boolean;
 }
 
 export type TicketType = 'standard' | 'vip' | 'student';

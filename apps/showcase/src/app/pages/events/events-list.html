@@ -21,17 +21,25 @@
 
 @if (store.error(); as error) {
   <ui-message severity="error" [text]="error" />
-} @else if (store.isLoading()) {
+} @else if (store.isLoading() && store.ids().length === 0) {
   <p role="status">Chargement…</p>
 } @else {
   <!-- Toujours présent : le nombre de résultats est annoncé à chaque frappe. -->
   <p class="count" role="status">
     {{ store.count() }} évènement{{ store.count() > 1 ? 's' : '' }}
+    @if (store.isLoading()) { <span>· recherche…</span> }
   </p>
   <ul class="events" role="list">
     @for (event of store.filteredEvents(); track event.id) {
       <li class="event">
-        <h2 [id]="'event-' + event.id">{{ event.title }}</h2>
+        <div class="event-header">
+          <h2 [id]="'event-' + event.id">{{ event.title }}</h2>
+          <!-- Bouton bascule : aria-pressed dit l'état, aria-label nomme l'évènement (l'étoile seule ne dit rien). -->
+          <button type="button" class="favorite" [attr.aria-pressed]="!!event.favorite"
+                  [attr.aria-label]="'Favori : ' + event.title" (click)="store.toggleFavorite(event.id)">
+            <span aria-hidden="true">{{ event.favorite ? '★' : '☆' }}</span>
+          </button>
+        </div>
         <p class="event-meta">{{ event.date | date: 'longDate' }} · {{ event.city }}</p>
         <!-- aria-describedby : « S'inscrire » seul ne dit pas À QUOI ; le titre de la carte le complète. -->
         <a class="event-link" [routerLink]="['/events', event.id, 'register']" [attr.aria-describedby]="'event-' + event.id">

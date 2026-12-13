@@ -1,102 +1,171 @@
 import { TestBed } from '@angular/core/testing';
-import { getState } from '@ngrx/signals';
-import { Observable, of, throwError } from 'rxjs';
+import { ToastService } from '@dsl/ui';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { EventsApi } from '../api/events-api';
 import { EventSummary } from '../models/event';
-import { EventsStore, initialEventsState } from './events.store';
+import { EventsStore, SEARCH_DEBOUNCE } from './events.store';
 
 const EVENTS: EventSummary[] = [
   { id: 'a', title: 'Angular Lyon', date: '2027-01-01', city: 'Lyon' },
   { id: 'b', title: 'CSS Summit', date: '2027-02-01', city: 'Bordeaux' },
   { id: 'c', title: 'Angular Paris', date: '2027-03-01', city: 'Paris' },
-  { id: 'd', title: 'RxJS Day', date: '2027-04-01', city: 'Lyon' },
+  { id: 'd', title: 'RxJS Day', date: '2027-04-01', city: 'Lyon', favorite: true },
 ];
 
-/** Le store testé SANS composant : on l'injecte, l'API est remplacée par un faux. */
-function setup(list: () => Observable<EventSummary[]> = () => of(EVENTS)) {
-  TestBed.configureTestingModule({ providers: [{ provide: EventsApi, useValue: { list } }] });
-  return TestBed.inject(EventsStore);
+/** Un faux serveur : filtre sur le titre comme le vrai, et enregistre les appels. */
+function fakeApi(
+  overrides: {
+    list?: (query: string) => Observable<EventSummary[]>;
+    setFavorite?: (id: string, favorite: boolean) => Observable<void>;
+  } = {},
+) {
+  return {
+    list: vi.fn(
+      overrides.list ??
+        ((query: string) => of(EVENTS.filter((e) => e.title.toLowerCase().includes(query.toLowerCase())))),
+    ),
+    setFavorite: vi.fn(overrides.setFavorite ?? (() => of(undefined))),
+  };
+}
+
+/**
+ * Le store testé SANS composant. La recherche est debounced : on pilote le temps avec les faux timers
+ * de Vitest, et TestBed.tick() exécute les effets (c'est un effet qui pousse le signal `query` dans le rxMethod).
+ */
+function setup(api = fakeApi()) {
+  TestBed.configureTestingModule({ providers: [{ provide: EventsApi, useValue: api }] });
+  const store = TestBed.inject(EventsStore);
+  const toast = TestBed.inject(ToastService);
+  const flush = () => {
+    TestBed.tick();
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE);
+  };
+  flush();
+  return { store, api, toast, flush };
 }
 
 describe('EventsStore', () => {
-  it("démarre avec l'état initial", () => {
-    const store = setup();
-    expect(getState(store)).toEqual(initialEventsState);
-    expect(store.filteredEvents()).toEqual([]);
-    expect(store.count()).toBe(0);
-  });
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
 
-  describe('load()', () => {
-    it('remplit events et repasse isLoading à false', async () => {
-      const store = setup();
-      const loading = store.load();
-      expect(store.isLoading()).toBe(true);
-      await loading;
-      expect(store.events()).toEqual(EVENTS);
+  describe('chargement (withHooks.onInit + rxMethod)', () => {
+    it('charge la liste tout seul à la création du store', () => {
+      const { store, api } = setup();
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(store.entities()).toEqual(EVENTS);
+      expect(store.ids()).toEqual(['a', 'b', 'c', 'd']);
       expect(store.isLoading()).toBe(false);
-      expect(store.error()).toBeNull();
     });
 
-    it("en cas d'erreur, renseigne error et garde la liste vide", async () => {
-      const store = setup(() => throwError(() => new Error('500')));
-      await store.load();
+    it("en cas d'erreur, renseigne error ; la recherche suivante repart quand même", () => {
+      let fail = true;
+      const api = fakeApi({ list: () => (fail ? throwError(() => new Error('500')) : of(EVENTS)) });
+      const { store, flush } = setup(api);
       expect(store.error()).toBe('Impossible de charger les évènements.');
       expect(store.isLoading()).toBe(false);
-      expect(store.events()).toEqual([]);
+
+      fail = false;
+      store.setQuery('a');
+      flush();
+      expect(store.error()).toBeNull();
+      expect(store.count()).toBe(4);
     });
   });
 
-  describe('filtre', () => {
-    it('cities : villes triées, sans doublon', async () => {
-      const store = setup();
-      await store.load();
+  describe('recherche côté serveur', () => {
+    it('taper vite ne lance qu’UNE requête, avec le dernier texte (debounce)', () => {
+      const { store, api } = setup();
+      api.list.mockClear();
+      for (const query of ['a', 'an', 'ang', 'angular']) {
+        store.setQuery(query);
+        TestBed.tick();
+        vi.advanceTimersByTime(100);
+      }
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE);
+      expect(api.list).toHaveBeenCalledOnce();
+      expect(api.list).toHaveBeenCalledWith('angular');
+      expect(store.entities().map((e) => e.id)).toEqual(['a', 'c']);
+    });
+
+    it('une réponse périmée est ignorée (switchMap annule la requête précédente)', () => {
+      const slow = new Subject<EventSummary[]>();
+      const api = fakeApi({ list: (query: string) => (query === 'css' ? slow : of([EVENTS[0]])) });
+      const { store, flush } = setup(api);
+
+      store.setQuery('css');
+      flush(); // requête « css » partie, pas encore répondu
+      store.setQuery('angular');
+      flush(); // requête « angular » : répond tout de suite
+      slow.next([EVENTS[1]]); // la vieille réponse arrive APRÈS : ignorée
+      expect(store.entities()).toEqual([EVENTS[0]]);
+      expect(slow.observed).toBe(false);
+    });
+  });
+
+  describe('filtre par ville (côté client)', () => {
+    it('cities : villes triées, sans doublon', () => {
+      const { store } = setup();
       expect(store.cities()).toEqual(['Bordeaux', 'Lyon', 'Paris']);
     });
 
-    it('setQuery filtre sur le titre, sans tenir compte de la casse ni des espaces autour', async () => {
-      const store = setup();
-      await store.load();
-      store.setQuery('  angular ');
-      expect(store.filteredEvents().map((e) => e.id)).toEqual(['a', 'c']);
-      expect(store.count()).toBe(2);
-      expect(store.hasFilter()).toBe(true);
-    });
-
-    it('setCity filtre sur la ville ; null = toutes', async () => {
-      const store = setup();
-      await store.load();
+    it('setCity filtre ; null = toutes ; ne relance pas de requête', () => {
+      const { store, api, flush } = setup();
+      api.list.mockClear();
       store.setCity('Lyon');
+      flush();
       expect(store.filteredEvents().map((e) => e.id)).toEqual(['a', 'd']);
+      expect(store.hasFilter()).toBe(true);
       store.setCity(null);
       expect(store.count()).toBe(4);
+      expect(api.list).not.toHaveBeenCalled();
     });
 
-    it('recherche ET ville se combinent', async () => {
-      const store = setup();
-      await store.load();
+    it('la ville choisie reste dans les options même si la recherche ne la renvoie plus', () => {
+      const { store, flush } = setup();
+      store.setCity('Bordeaux');
       store.setQuery('angular');
-      store.setCity('Lyon');
-      expect(store.filteredEvents().map((e) => e.id)).toEqual(['a']);
+      flush();
+      expect(store.cities()).toEqual(['Bordeaux', 'Lyon', 'Paris']);
+      expect(store.count()).toBe(0);
     });
 
-    it("clearFilter remet le filtre à zéro sans toucher aux évènements", async () => {
-      const store = setup();
-      await store.load();
+    it('clearFilter remet recherche et ville à zéro', () => {
+      const { store, flush } = setup();
       store.setQuery('rxjs');
       store.setCity('Lyon');
+      flush();
       store.clearFilter();
+      flush();
       expect(store.hasFilter()).toBe(false);
       expect(store.count()).toBe(4);
     });
+  });
 
-    it("patchState est immuable : un nouvel état, l'ancien tableau n'est pas modifié", async () => {
-      const store = setup();
-      await store.load();
-      const before = getState(store);
-      store.setQuery('css');
-      expect(getState(store)).not.toBe(before);
-      expect(before.query).toBe('');
-      expect(getState(store).events).toBe(before.events);
+  describe('favoris (mise à jour optimiste)', () => {
+    it("met à jour l'entité TOUT DE SUITE, avant la réponse du serveur", () => {
+      const pending = new Subject<void>();
+      const { store, api } = setup(fakeApi({ setFavorite: () => pending }));
+      void store.toggleFavorite('a');
+      expect(store.entityMap()['a'].favorite).toBe(true);
+      expect(api.list).toHaveBeenCalledOnce();
+    });
+
+    it('envoie la nouvelle valeur au serveur (ajout puis retrait)', async () => {
+      const { store, api } = setup();
+      await store.toggleFavorite('a');
+      expect(api.setFavorite).toHaveBeenLastCalledWith('a', true);
+      await store.toggleFavorite('d');
+      expect(api.setFavorite).toHaveBeenLastCalledWith('d', false);
+      expect(store.entityMap()['d'].favorite).toBe(false);
+    });
+
+    it('si le serveur refuse : rollback + toast d’erreur', async () => {
+      const { store, toast } = setup(fakeApi({ setFavorite: () => throwError(() => new Error('500')) }));
+      await store.toggleFavorite('b');
+      expect(store.entityMap()['b'].favorite).toBe(false);
+      expect(toast.toasts()).toEqual([
+        expect.objectContaining({ severity: 'error', summary: 'Favori non enregistré' }),
+      ]);
     });
   });
 });

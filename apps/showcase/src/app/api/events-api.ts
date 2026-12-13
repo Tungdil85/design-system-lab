@@ -9,8 +9,15 @@ import { RegistrationRequest, RegistrationResponse } from '../models/registratio
 export class EventsApi {
   private readonly http = inject(HttpClient);
 
-  list(): Observable<EventSummary[]> {
-    return this.http.get<EventSummary[]>('/api/events');
+  /** La liste, filtrée CÔTÉ SERVEUR sur le titre quand `query` n'est pas vide. */
+  list(query = ''): Observable<EventSummary[]> {
+    const q = query.trim();
+    return this.http.get<EventSummary[]>('/api/events', q ? { params: { q } } : {});
+  }
+
+  /** Ajoute / retire un favori. Le serveur peut refuser : le store annule alors sa mise à jour optimiste. */
+  setFavorite(id: string, favorite: boolean): Observable<void> {
+    return this.http.patch<void>(`/api/events/${encodeURIComponent(id)}/favorite`, { favorite });
   }
 
   get(id: string): Observable<EventDetail> {

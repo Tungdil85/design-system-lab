@@ -62,3 +62,6 @@ export const TAKEN_EMAILS = ['deja@inscrit.fr', 'ada@lovelace.dev'];
 
 /** Un nom de famille qui fait échouer la soumission (500) : pour essayer l'erreur serveur à la main. */
 export const SERVER_ERROR_LAST_NAME = 'Erreur';
+
+/** Un évènement dont l'ajout aux favoris échoue (500) : pour essayer le rollback de la mise à jour optimiste. */
+export const FAVORITE_ERROR_EVENT_ID = 'test-fest';

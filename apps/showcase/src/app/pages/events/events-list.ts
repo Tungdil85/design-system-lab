@@ -8,6 +8,7 @@ import { EventsStore } from '../../store/events.store';
 /**
  * La liste des évènements, chacun avec son lien « S'inscrire » vers le wizard.
  * La page n'a AUCUN état local : elle lit le store et lui délègue chaque changement.
+ * Elle ne lance même pas le chargement : le store s'en charge dans `withHooks.onInit`.
  */
 @Component({
   selector: 'app-events-list',
@@ -18,11 +19,6 @@ import { EventsStore } from '../../store/events.store';
 })
 export class EventsList {
   protected readonly store = inject(EventsStore);
-
-  constructor() {
-    // Étape 12 : ce chargement partira tout seul depuis withHooks.onInit.
-    void this.store.load();
-  }
 
   protected onSearch(event: Event): void {
     this.store.setQuery((event.target as HTMLInputElement).value);
