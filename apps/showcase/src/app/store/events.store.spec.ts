@@ -3,7 +3,7 @@ import { ToastService } from '@dsl/ui';
 import { Observable, of, Subject, throwError } from 'rxjs';
 import { EventsApi } from '../api/events-api';
 import { EventSummary } from '../models/event';
-import { EventsStore, SEARCH_DEBOUNCE } from './events.store';
+import { EVENTS_FILTER_STORAGE_KEY, EventsStore, SEARCH_DEBOUNCE } from './events.store';
 
 const EVENTS: EventSummary[] = [
   { id: 'a', title: 'Angular Lyon', date: '2027-01-01', city: 'Lyon' },
@@ -45,7 +45,10 @@ function setup(api = fakeApi()) {
 }
 
 describe('EventsStore', () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+  });
   afterEach(() => vi.useRealTimers());
 
   describe('chargement (withHooks.onInit + rxMethod)', () => {
@@ -54,7 +57,7 @@ describe('EventsStore', () => {
       expect(api.list).toHaveBeenCalledOnce();
       expect(store.entities()).toEqual(EVENTS);
       expect(store.ids()).toEqual(['a', 'b', 'c', 'd']);
-      expect(store.isLoading()).toBe(false);
+      expect(store.isFulfilled()).toBe(true);
     });
 
     it("en cas d'erreur, renseigne error ; la recherche suivante repart quand même", () => {
@@ -62,7 +65,7 @@ describe('EventsStore', () => {
       const api = fakeApi({ list: () => (fail ? throwError(() => new Error('500')) : of(EVENTS)) });
       const { store, flush } = setup(api);
       expect(store.error()).toBe('Impossible de charger les évènements.');
-      expect(store.isLoading()).toBe(false);
+      expect(store.isPending()).toBe(false);
 
       fail = false;
       store.setQuery('a');
@@ -138,6 +141,26 @@ describe('EventsStore', () => {
       flush();
       expect(store.hasFilter()).toBe(false);
       expect(store.count()).toBe(4);
+    });
+  });
+
+  describe('filtre persisté (withLocalStorage)', () => {
+    it('enregistre le filtre à chaque changement, sans les évènements ni le statut', () => {
+      const { store } = setup();
+      store.setQuery('angular');
+      store.setCity('Lyon');
+      expect(JSON.parse(localStorage.getItem(EVENTS_FILTER_STORAGE_KEY) ?? 'null')).toEqual({
+        query: 'angular',
+        city: 'Lyon',
+      });
+    });
+
+    it('relit le filtre à la création du store et lance la recherche avec', () => {
+      localStorage.setItem(EVENTS_FILTER_STORAGE_KEY, JSON.stringify({ query: 'angular', city: 'Paris' }));
+      const { store, api } = setup();
+      expect(store.query()).toBe('angular');
+      expect(api.list).toHaveBeenCalledWith('angular');
+      expect(store.filteredEvents().map((e) => e.id)).toEqual(['c']);
     });
   });
 

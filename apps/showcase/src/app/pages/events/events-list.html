@@ -21,13 +21,13 @@
 
 @if (store.error(); as error) {
   <ui-message severity="error" [text]="error" />
-} @else if (store.isLoading() && store.ids().length === 0) {
+} @else if (store.isPending() && store.ids().length === 0) {
   <p role="status">Chargement…</p>
 } @else {
   <!-- Toujours présent : le nombre de résultats est annoncé à chaque frappe. -->
   <p class="count" role="status">
     {{ store.count() }} évènement{{ store.count() > 1 ? 's' : '' }}
-    @if (store.isLoading()) { <span>· recherche…</span> }
+    @if (store.isPending()) { <span>· recherche…</span> }
   </p>
   <ul class="events" role="list">
     @for (event of store.filteredEvents(); track event.id) {

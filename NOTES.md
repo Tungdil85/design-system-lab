@@ -62,3 +62,35 @@ En production, avec un seul consommateur qui migre entièrement, on aurait plut�
 
 - E2E : 10 scénarios verts sur le wizard Reactive Forms ; `git diff phase-1-done -- apps/showcase-e2e` vide.
   La suite ne tourne pas sur le wizard Signal Forms (choix assumé, cf. `PROGRAMME.md`).
+
+## Phase 3 — Signal Store
+
+### Décision d'archi (étape 13) : la barre de filtre est liée EN DIRECT au store
+
+La recherche et la ville de `/events` appellent `store.setQuery()` / `store.setCity()` à chaque frappe / choix,
+et les champs réaffichent `store.query()` / `store.city()`. Pas de formulaire Signal Forms local.
+
+**Pourquoi**
+- Le filtre n'a **pas de validation** ni de bouton « Valider » : chaque valeur intermédiaire est valide et doit
+  s'appliquer tout de suite. Un `form()` local + `linkedSignal` + `patchState` au submit ajouterait une 2ᵉ copie de
+  l'état (et la question « laquelle est à jour ? ») sans rien apporter.
+- Le store est **la seule source de vérité** : « Effacer les filtres », la restauration depuis le localStorage
+  (`withLocalStorage`) et la recherche serveur (`rxMethod` branché sur le signal `query`) mettent tous à jour le même
+  état, et les champs suivent.
+- Le coût (une requête par frappe) est réglé **dans le store** : `debounceTime` + `distinctUntilChanged` +
+  `switchMap` dans le `rxMethod`.
+
+**Quand j'aurais choisi un formulaire local** : un vrai formulaire (champs obligatoires, erreurs, bouton
+« Rechercher », possibilité d'annuler) — le brouillon vit dans le `form()`, le store ne reçoit que la version validée.
+
+### Ce que le Signal Store m'a apporté (et ce qui est moins évident)
+
+- **+** Les features se composent dans l'ordre : chacune voit ce que les précédentes ont déclaré
+  (`withComputed` qui lit un autre `withComputed`, `withMethods` qui lit `_api` de `withProps`).
+- **+** `patchState` accepte plusieurs mises à jour d'un coup : `patchState(store, setAllEntities(events), setFulfilled())`.
+- **+** Les features réutilisables (`withRequestStatus`, `withLocalStorage`) se testent seules sur un store de test minimal.
+- **+** `rxMethod` accepte un signal : `store.search(store.query)` relance la recherche à chaque changement.
+- **−** Les erreurs de typage d'une chaîne de features sont illisibles (TS2769 sur tout `signalStore` pour une
+  contrainte `type<…>()` mal placée) ; l'ordre des features compte, même pour le typage.
+- **−** Le privé par `_` n'est qu'une convention de typage : à l'exécution, le membre existe sur l'instance.
+- **−** Tester un `rxMethod` debounced demande les faux timers + `TestBed.tick()` (l'effet qui lit le signal).
